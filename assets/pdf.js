@@ -6,8 +6,8 @@ const LS={get(k,d){try{const v=localStorage.getItem('aj.'+k);return v==null?d:JS
 const RGB={available:[43,122,61],reserved:[227,155,22],sold:[215,38,46],nfs:[141,141,136],exhibition:[138,85,214]};
 const STN={en:{available:'Available',reserved:'On hold',sold:'Sold',nfs:'Not for sale',exhibition:'On exhibition','':'Not set'},es:{available:'Disponible',reserved:'Reservada',sold:'Vendida',nfs:'No a la venta',exhibition:'En exhibición','':'Sin definir'}};
 const PT={
-en:{sel:'Selected works',prepared:'Prepared for',works:n=>`${n} ${n===1?'work':'works'}`,about:'About the artist',avail:'Availability',por:'Price on request',st:STN.en,title:'Title',year:'Year',medium:'Medium',dims:'Dimensions',price:'Price',ref:'Ref.'},
-es:{sel:'Obras seleccionadas',prepared:'Preparado para',works:n=>`${n} ${n===1?'obra':'obras'}`,about:'Sobre el artista',avail:'Disponibilidad',por:'Precio a consultar',st:STN.es,title:'Título',year:'Año',medium:'Técnica',dims:'Medidas',price:'Precio',ref:'Ref.'}};
+en:{sel:'Catalogue',prepared:'Prepared for',works:n=>`${n} ${n===1?'work':'works'}`,about:'About the artist',avail:'Availability',por:'Price on request',st:STN.en,title:'Title',year:'Year',medium:'Medium',dims:'Dimensions',price:'Price',ref:'Ref.',rights:'All rights reserved.',coverArt:'Cover artwork:'},
+es:{sel:'Catálogo',prepared:'Preparado para',works:n=>`${n} ${n===1?'obra':'obras'}`,about:'Sobre el artista',avail:'Disponibilidad',por:'Precio a consultar',st:STN.es,title:'Título',year:'Año',medium:'Técnica',dims:'Medidas',price:'Precio',ref:'Ref.',rights:'Todos los derechos reservados.',coverArt:'Obra de portada:'}};
 let PL='en';const t=k=>k==='untitled'?(PL==='es'?'Sin título':'Untitled'):k;
 const safeSrc=PUB.src;
 let prof={name:'Alvar Jacomet',units:'both',cur:'USD'};
@@ -33,11 +33,12 @@ async function makeDoc(paper,land){const{PDFDocument,StandardFonts,rgb}=await lo
  const C=c=>rgb(c[0]/255,c[1]/255,c[2]/255);
  const D={W,H,logo,add(){pg=pdf.addPage([W,H]);pages.push(pg)},setPage(i){pg=pages[i]},count:()=>pages.length,
   width:(s,size,st)=>FN[st||'normal'].widthOfTextAtSize(pt(s),size),
-  text(s,x,y,size,st,c,align){s=pt(s);if(!s.trim())return;const f=FN[st||'normal'];pg.drawText(s,{x:align==='right'?x-f.widthOfTextAtSize(s,size):x,y:H-y,size,font:f,color:C(c||[20,20,20])})},
+  text(s,x,y,size,st,c,align){s=pt(s);if(!s.trim())return;const f=FN[st||'normal'];pg.drawText(s,{x:align==='right'?x-f.widthOfTextAtSize(s,size):align==='center'?x-f.widthOfTextAtSize(s,size)/2:x,y:H-y,size,font:f,color:C(c||[20,20,20])})},
   wrap(s,size,st,w){const f=FN[st||'normal'],out=[];for(const para of String(s??'').split(/\n/)){let line='';for(let word of pt(para).split(/\s+/).filter(Boolean)){
     while(f.widthOfTextAtSize(word,size)>w&&word.length>1){let i=word.length-1;while(i>1&&f.widthOfTextAtSize(word.slice(0,i),size)>w)i--;if(line){out.push(line);line=''}out.push(word.slice(0,i));word=word.slice(i)}
     const tl=line?line+' '+word:word;if(!line||f.widthOfTextAtSize(tl,size)<=w)line=tl;else{out.push(line);line=word}}if(line)out.push(line)}return out},
-  async img(d,x,y,bw,bh){if(!d){pg.drawRectangle({x,y:H-y-bh,width:bw,height:bh,color:C([238,238,236])});return}let e=emb.get(d.k);if(!e){e=await pdf.embedJpg(d.b);emb.set(d.k,e)}const r=Math.min(bw/d.w,bh/d.h,Math.max(1.6*d.nw,150)/d.w),w=d.w*r,h=d.h*r;pg.drawImage(e,{x:x+(bw-w)/2,y:H-(y+(bh-h)/2)-h,width:w,height:h})},
+  async img(d,x,y,bw,bh){if(!d){pg.drawRectangle({x,y:H-y-bh,width:bw,height:bh,color:C([238,238,236])});return{x,y,w:bw,h:bh}}let e=emb.get(d.k);if(!e){e=await pdf.embedJpg(d.b);emb.set(d.k,e)}const r=Math.min(bw/d.w,bh/d.h,Math.max(3.2*d.nw,150)/d.w),w=d.w*r,h=d.h*r;pg.drawImage(e,{x:x+(bw-w)/2,y:H-(y+(bh-h)/2)-h,width:w,height:h});return{x:x+(bw-w)/2,y:y+(bh-h)/2,w,h}},
+  spaced(s,x,y,size,st,c,tr,align){s=pt(s);const f=FN[st||'normal'],ch=[...s],tw=ch.reduce((a,k)=>a+f.widthOfTextAtSize(k,size),0)+tr*Math.max(0,ch.length-1);let cx=align==='center'?x-tw/2:align==='right'?x-tw:x;for(const k of ch){if(k!==' ')pg.drawText(k,{x:cx,y:H-y,size,font:f,color:C(c||[20,20,20])});cx+=f.widthOfTextAtSize(k,size)+tr}return tw},
   logoAt(x,y,h){if(!logo)return 0;const w=h*logo.width/logo.height;pg.drawImage(logo,{x,y:H-y-h,width:w,height:h});return w},
   circle(x,y,r,c){pg.drawCircle({x,y:H-y,size:r,color:C(c)})},
   line(x1,y1,x2,y2,c){pg.drawLine({start:{x:x1,y:H-y1},end:{x:x2,y:H-y2},thickness:.6,color:C(c)})},
@@ -56,27 +57,33 @@ async function buildPdf(o,items,onp){const P=PT[o.lang],D=await makeDoc(o.paper,
  const name=prof.name||'Alvar Jacomet',title=String(o.title||'').trim()||P.sel,to=String(o.to||'').trim(),contact=[prof.email,prof.site,prof.ig,prof.phone].filter(Boolean);
  const dateS=new Intl.DateTimeFormat(o.lang==='es'?'es-AR':'en-US',{month:'long',year:'numeric'}).format(new Date());
  const fit=(s,max,w)=>{const lw=Math.max(...String(s).split(/\s+/).map(x=>D.width(x,1,'disp')),1);return Math.max(16,Math.min(max,w/lw))};
- if(o.cover){D.add();const sc=w=>(w.fav?1e5:0)+(w.iw?Math.max(w.iw,w.ih):1000),hero=items.filter(w=>w.img).sort((a,b)=>sc(b)-sc(a))[0],hd=hero?await imgData(hero.img,1400):null;
-  if(o.layout!=='grid'){const s=Math.min(H-2*M,W-3*M-290),cw=W-3*M-s,nz=fit(name,38,cw);await D.img(hd,W-M-s,(H-s)/2,s,s);D.logoAt(M,M,64);let y=M+64+44;
-   for(const l of wrap(name,nz,'disp',cw)){T(l,M,y,nz,'disp');y+=nz*1.1}y+=2;for(const l of wrap(title,16,'normal',cw)){T(l,M,y,16,'normal',MU);y+=21}
-   T(dateS+'  ·  '+P.works(items.length),M,y+4,11,'normal',MU);y+=40;
-   if(to){T(P.prepared,M,y,10,'normal',MU);y+=17;for(const l of wrap(to,15,'bold',cw)){T(l,M,y,15,'bold');y+=19}y+=14}
-   const lim=H-M-contact.length*15-24;for(const l of wrap(o.msg,11,'normal',cw)){if(y>lim)break;T(l,M,y,11);y+=15.5}
-   let cy=H-M-(contact.length-1)*15;for(const c of contact){T(c,M,cy,10,'normal',MU);cy+=15}}
-  else{D.logoAt(M,M,56);let y=M+56+40;const nz=fit(name,34,W-2*M);for(const l of wrap(name,nz,'disp',W-2*M)){T(l,M,y,nz,'disp');y+=nz*1.1}for(const l of wrap(title,16,'normal',W-2*M)){T(l,M,y,16,'normal',MU);y+=21}
-   T(dateS+'  ·  '+P.works(items.length),M,y+2,11,'normal',MU);y+=26;const msgL=wrap(o.msg,10.5,'normal',W-2*M).slice(0,5),bot=(to?26:0)+msgL.length*14.5+contact.length*14+40;
-   const s=Math.max(120,Math.min(W-2*M,H-y-M-bot));await D.img(hd,M,y,s,s);y+=s+30;
-   if(to){T(P.prepared+' '+to,M,y,12,'bold');y+=22}for(const l of msgL){T(l,M,y,10.5);y+=14.5}
-   let cy=H-M-(contact.length-1)*14;for(const c of contact){T(c,M,cy,9.5,'normal',MU);cy+=14}}}
+ const hero=o.cover?items.filter(w=>w.img).sort((a,b)=>((b.fav?1e5:0)+(b.iw?Math.max(b.iw,b.ih):1000))-((a.fav?1e5:0)+(a.iw?Math.max(a.iw,a.ih):1000)))[0]:null;
+ if(o.cover){D.add();const hd=hero?await imgData(hero.img,1600):null,land=o.layout!=='grid',ih=land?H*.6:H*.52;
+  await D.img(hd,M,M+(land?8:40),W-2*M,ih);let y=M+(land?8:40)+ih+(land?46:64);
+  const tz=Math.min(land?28:30,(W-2*M)/Math.max(1,D.width(title.toUpperCase(),1,'disp')+title.length*.2));
+  D.spaced(title.toUpperCase(),W/2,y,tz,'disp',[17,17,17],tz*.2,'center');y+=tz*.55+16;
+  D.spaced(name.toUpperCase(),W/2,y,10,'normal',[17,17,17],2.2,'center');y+=20;
+  D.spaced([to?P.prepared+' '+to:'',dateS].filter(Boolean).join('  ·  ').toUpperCase(),W/2,y,7,'normal',MU,1.4,'center');
+  if(D.logo){const lh=land?26:30,lw=lh*D.logo.width/D.logo.height;D.logoAt(W/2-lw/2,H-M-lh+(land?10:0),lh)}
+  D.add();const lines=[];const cw=Math.min(W-2*M,420);
+  if(to){lines.push(['sp',P.prepared.toUpperCase(),7,MU]);lines.push(['t',to,13,'disp']);lines.push(['gap',18])}
+  for(const l of wrap(o.msg,10,'normal',cw))lines.push(['t',l,10,'normal']);if(String(o.msg||'').trim())lines.push(['gap',22]);
+  for(const c of contact)lines.push(['t',c,9,'normal',MU]);lines.push(['gap',26]);
+  const cov=hero?[hero.t,hero.med,dimTxt(hero.dim,'in',o.lang)].filter(Boolean).join(', '):'';
+  for(const l of wrap(`© ${new Date().getFullYear()} ${name}. ${P.rights}${cov?' '+P.coverArt+' '+cov+'.':''}`.toUpperCase(),6.5,'normal',cw+40))lines.push(['sp',l,6.5,MU]);
+  const hgt=lines.reduce((a,l)=>a+(l[0]==='gap'?l[1]:l[2]*1.75),0);let yy=(H-hgt)/2;
+  for(const l of lines){if(l[0]==='gap'){yy+=l[1];continue}yy+=l[2]*1.2;if(l[0]==='sp')D.spaced(l[1],W/2,yy,l[2],'normal',l[3],1.1,'center');else T(l[1],W/2,yy,l[2],l[3]==='disp'?'disp':'normal',l[4]||null,'center');yy+=l[2]*.55}}
  const bio=String((o.lang==='es'?(prof.bio_es||prof.bio):(prof.bio||prof.bio_es))||'').trim();
- if(o.about&&bio){D.add();let y=M+34;T(P.about,M,y,26,'disp');y+=40;const cw=Math.min(W-2*M,480);
-  for(const para of bio.split(/\n+/)){for(const l of wrap(para,11.5,'normal',cw)){T(l,M,y,11.5);y+=17}y+=9}y+=14;for(const c of contact){T(c,M,y,10,'normal',MU);y+=15}}
+ if(o.about&&bio){D.add();const cw=Math.min(W-2*M,440),x0=(W-cw)/2,bl=[];for(const para of bio.split(/\n+/)){for(const l of wrap(para,10.5,'normal',cw))bl.push(l);bl.push('')}
+  const hh=60+bl.length*16+20+contact.length*14;let y=Math.max(M+20,(H-hh)/2);D.spaced(P.about.toUpperCase(),W/2,y,15,'disp',[17,17,17],3,'center');y+=44;
+  for(const l of bl){if(l)T(l,x0,y,10.5,'normal',[40,40,40]);y+=l?16:8}y+=14;for(const c of contact){T(c,W/2,y,8.5,'normal',MU,'center');y+=14}}
  let n=0;const tick=()=>onp&&onp(++n,items.length);
- if(o.layout==='sheet'){for(const w of items){D.add();const s=H-2*M-24;await D.img(await imgData(w.img,1400),M,M,s,s);const cx=M+s+36,cw=W-cx-M;let y=M+26;
-   for(const l of wrap(w.t||t('untitled'),24,'disp',cw)){T(l,cx,y,24,'disp');y+=27}T(String(w.y||''),cx,y+2,13,'normal',MU);y+=34;
-   for(const v of [w.med,dimTxt(w.dim,prof.units,o.lang),w.inv?P.ref+' '+w.inv:''].filter(Boolean))for(const l of wrap(v,11,'normal',cw)){T(l,cx,y,11);y+=16}
-   if(w.desc){y+=12;for(const l of wrap(w.desc,10.5,'normal',cw)){if(y>M+s-46)break;T(l,cx,y,10.5,'normal',[70,70,70]);y+=15}}
-   lab(plabel(w,o),cx,M+s-6,15);tick()}}
+ if(o.layout==='sheet'){for(const w of items){D.add();const d=await imgData(w.img,1600),ar=d?d.h/d.w:1.25;
+   const cap=async(x,y,mid)=>{const rows=[[w.t||t('untitled'),13,'disp',[17,17,17]],...[dimTxt(w.dim,prof.units,o.lang),w.med].filter(Boolean).map(v=>[v,9,'normal',[40,40,40]]),...(w.inv?[[w.inv,7.5,'normal',MU]]:[])],lb=plabel(w,o);
+    const cw=W-M-x,lines=[];for(const r of rows)for(const l of wrap(r[0],r[1],r[2],cw))lines.push([l,...r.slice(1)]);const hh=lines.reduce((a,l)=>a+l[1]*1.45,0)+(lb?20:0);let yy=mid?y-hh/2:y;
+    for(const l of lines){yy+=l[1]*1.2;T(l[0],x,yy,l[1],l[2],l[3]);yy+=l[1]*.25}if(lb){yy+=12;lab(lb,x,yy,9)}};
+   if(ar>1.05){const r=await D.img(d,M,M,W*.6-M,H-2*M);await cap(r.x+r.w+30,r.y+r.h/2,true)}
+   else{const r=await D.img(d,M+20,M,W-2*M-40,H-2*M-78);await cap(r.x,r.y+r.h+10,false)}tick()}}
  else if(o.layout==='grid'){const gap=26,cw=(W-2*M-gap)/2,rowH=(H-2*M-24-gap)/2,cap=64,s=Math.min(cw,rowH-cap);
   for(let i=0;i<items.length;i++){if(i%4===0)D.add();const w=items[i],x=M+(i%2)*(cw+gap),y=M+Math.floor(i%4/2)*(rowH+gap);await D.img(await imgData(w.img,900),x,y,s,s);let ty=y+s+17;
    T(one(w.t||t('untitled'),12,'disp',s),x,ty,12,'disp');ty+=13;T(one([w.y,w.med].filter(Boolean).join(' · '),8.5,'normal',s),x,ty,8.5,'normal',MU);ty+=11.5;T(one(dimTxt(w.dim,prof.units,o.lang),8.5,'normal',s),x,ty,8.5,'normal',MU);ty+=16;
@@ -88,7 +95,7 @@ async function buildPdf(o,items,onp){const P=PT[o.lang],D=await makeDoc(o.paper,
    wrap(w.med,9,'normal',cW[3]).slice(0,3).forEach((l,j)=>T(l,cX[3],ty+j*11.5,9,'normal',[60,60,60]));wrap(dimTxt(w.dim,prof.units,o.lang),9,'normal',cW[4]).slice(0,3).forEach((l,j)=>T(l,cX[4],ty+j*11.5,9,'normal',[60,60,60]));
    const lb=plabel(w,o);if(lb)lab(lb,pX-D.width(lb.t,10,'bold')-(lb.c?10:0),ty,10);
    D.line(M,y+rh,W-M,y+rh,[228,228,224]);y+=rh;tick()}}
- const N=D.count();for(let i=0;i<N;i++){if(o.cover&&i===0)continue;D.setPage(i);D.logoAt(M,H-30,14);T([name,prof.site,prof.email].filter(Boolean).join('   ·   '),M+(D.logo?20:0),H-20,8,'normal',MU);T(`${i+1} / ${N}`,W-M,H-20,8,'normal',MU,'right')}
+ const N=D.count();if(o.layout==='list')for(let i=0;i<N;i++){if(o.cover&&i<2)continue;D.setPage(i);D.logoAt(M,H-30,14);T([name,prof.site,prof.email].filter(Boolean).join('   ·   '),M+(D.logo?20:0),H-20,8,'normal',MU);T(`${i+1} / ${N}`,W-M,H-20,8,'normal',MU,'right')}
  return{blob:await D.blob(),fn:safeName(`${name} - ${title}${to?' - '+to:''} - ${today()}`)+'.pdf'}}
 // ---------- page ----------
 const KST=['available','reserved','sold','nfs','exhibition'];
