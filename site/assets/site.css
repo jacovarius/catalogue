@@ -200,8 +200,6 @@ dialog.nl-pop .nl-form{flex-direction:column}
 /* intro animation */
 .intro-ov{position:fixed;inset:0;z-index:100;background:var(--bg);transition:opacity .6s ease;cursor:pointer}
 .intro-ov svg{position:absolute;inset:0}
-.intro-ov .snake{fill:none;stroke:var(--ink);stroke-linecap:square;stroke-linejoin:miter;transition:opacity .25s}
-.intro-ov .logo{position:absolute;opacity:0;transition:opacity .25s}
-.intro-ov.done .logo{opacity:1}.intro-ov.done .snake{opacity:0}
+.intro-ov .snake{fill:none;stroke:var(--ink);stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:4}
 .intro-ov.out{opacity:0;pointer-events:none}
 .intro-on body{overflow:hidden}
