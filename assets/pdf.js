@@ -68,11 +68,11 @@ async function buildPdf(o,items,onp){const P=PT[o.lang],D=await makeDoc(o.paper,
   let my=y+22;for(const l of ml){T(l,W/2,my,9,'normal',[60,60,60],'center');my+=13}}
  const bio=String((o.lang==='es'?(prof.bio_es||prof.bio):(prof.bio||prof.bio_es))||'').trim();
  const credit=(()=>{const cv=hero?[hero.t,hero.med,dimTxt(hero.dim,'in',o.lang)].filter(Boolean).join(', '):'';return `© ${new Date().getFullYear()} ${name}. ${P.rights}${cv?' '+P.coverArt+' '+cv+'.':''}`})();
- if(o.about&&(bio||prof.photo)){D.add();D.spaced(P.about.toUpperCase(),M,M+16,15,'disp',[17,17,17],3);
+ if(o.about&&(bio||prof.photo)){D.add();const HB=LG.y+LG.h;D.spaced(P.about.toUpperCase(),M,HB,15,'disp',[17,17,17],3);
   const land=W>H,pd=prof.photo?await imgData(prof.photo,1200):null,cw=Math.min(W-2*M,land?560:W-2*M),bl=[];
   for(const para of bio.split(/\n+/)){for(const l of wrap(para,10.5,'normal',cw))bl.push(l);bl.push('')}
   const eh=0,textH=bl.length*12+eh,ph=Math.max(120,H-(M+44)-textH-(H-(H-M-34))-40),pw=ph*.8;
-  const px=(W-pw)/2,py=M+40;
+  const px=(W-pw)/2,py=HB+26;
   if(pd)await D.img(pd,px,py,pw,ph);else{D.rect(px,py,pw,ph,[238,238,236]);D.spaced('PHOTO',W/2,py+ph/2+3,7,'normal',[150,150,145],1.6,'center')}
   let y=py+ph+30;for(const l of bl){if(l)T(l,M,y,10.5,'normal',[40,40,40]);y+=l?16:8}
   T(contact.join('     '),M,H-M-20,8.5,'normal',[60,60,60]);
@@ -97,7 +97,7 @@ async function buildPdf(o,items,onp){const P=PT[o.lang],D=await makeDoc(o.paper,
    D.line(M,y+rh,W-M,y+rh,[228,228,224]);y+=rh;tick()}}
  const avail=items.filter(w=>!['sold','nfs'].includes(w.st||''));
  if(o.index&&avail.length){const rh=30,cX=M,dX=M+(W-2*M)*(W>H?.34:.3),pX=W-M;let y=0;
-  const head=()=>{D.add();D.spaced(P.index.toUpperCase(),M,M+16,15,'disp',[17,17,17],3);y=M+52;D.line(M,y,W-M,y,[200,200,196]);y+=4};head();
+  const head=()=>{D.add();D.spaced(P.index.toUpperCase(),M,LG.y+LG.h,15,'disp',[17,17,17],3);y=LG.y+LG.h+22;D.line(M,y,W-M,y,[200,200,196]);y+=4};head();
   for(const w of avail){if(y+rh>H-M-20)head();const ty=y+18;
    T(one(w.t||t('untitled'),10,'bold',dX-cX-14),cX,ty,10,'bold');
    T(one([w.y,w.med,dimTxt(w.dim,prof.units,o.lang)].filter(Boolean).join('  ·  '),8.5,'normal',pX-dX-96),dX,ty,8.5,'normal',[70,70,70]);
