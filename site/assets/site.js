@@ -256,21 +256,21 @@ function intro() {
   const W = innerWidth, H = innerHeight, k = Math.min(W * .26, H * .22, 150) / 200, lw = 200 * k, lh = 224 * k;
   const ox = (W - lw) / 2, oy = (H - lh) / 2, X = x => (ox + x * k).toFixed(1), Y = y => (oy + y * k).toFixed(1);
   // the logo as one continuous line (centre of each bar, in the logo's own 200 × 224 units)
-  const logo = [[15, 209], [15, 15], [186, 15], [186, 209], [72, 209], [72, 74], [129, 74], [129, 158], [129, 130], [72, 130]];
-  const lead = `M${X(100)} ${H + 20} V${Y(262)} H${X(15)} V${Y(209)}`;
+  const logo = [[15, 224], [15, 15], [186, 15], [186, 212], [72, 212], [72, 74], [129, 74], [129, 172], [129, 130], [58, 130]];
+  const lead = `M${X(100)} ${H + 20} V${Y(262)} H${X(15)} V${Y(224)}`;
   const body = logo.map(([x, y], n) => `${n ? 'L' : 'M'}${X(x)} ${Y(y)}`).join(' ');
   const o = document.createElement('div'); o.className = 'intro-ov'; o.setAttribute('aria-hidden', 'true');
   o.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><path class="snake" d="${lead} ${body.replace(/^M[^L]*/, '')}" stroke-width="${(29 * k).toFixed(1)}"/></svg>
-    <span class="logo" style="width:${lw}px;left:${ox}px;top:${oy}px"></span>`;
+`;
   document.body.append(o); document.documentElement.classList.add('intro-on');
-  const path = o.querySelector('.snake'), L = path.getTotalLength(), leadL = (H + 20 - +Y(262)) + Math.abs(+X(100) - +X(15)) + (+Y(262) - +Y(209));
+  const path = o.querySelector('.snake'), L = path.getTotalLength(), leadL = (H + 20 - +Y(262)) + Math.abs(+X(100) - +X(15)) + (+Y(262) - +Y(224));
   path.style.strokeDasharray = `${L} ${L}`;
   const ease = 'cubic-bezier(.55,0,.25,1)';
   const draw = path.animate([{ strokeDashoffset: L }, { strokeDashoffset: 0 }], { duration: 1300, easing: ease, fill: 'forwards' });
   draw.onfinish = () => {
     // the lead-in line retracts into the logo, like the tail of the snake catching up
     path.animate([{ strokeDasharray: `0 0 ${L} ${L}` }, { strokeDasharray: `0 ${leadL} ${L} ${L}` }], { duration: 380, easing: 'ease-in-out', fill: 'forwards' })
-      .onfinish = () => { o.classList.add('done'); setTimeout(() => o.classList.add('out'), 260); setTimeout(() => { o.remove(); document.documentElement.classList.remove('intro-on'); }, 900); };
+      .onfinish = () => { setTimeout(() => o.classList.add('out'), 120); setTimeout(() => { o.remove(); document.documentElement.classList.remove('intro-on'); }, 800); };
   };
   o.addEventListener('click', () => { o.classList.add('out'); setTimeout(() => o.remove(), 500); document.documentElement.classList.remove('intro-on'); });
 }
