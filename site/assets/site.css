@@ -196,3 +196,12 @@ dialog.nl-pop .nl-form{flex-direction:column}
 .hunt li.got .box::after{content:"✓";color:var(--ink)}
 .hunt-st{margin:0 0 6px}
 .linkish{background:none;border:0;padding:0;font-weight:600;text-decoration:underline;text-underline-offset:3px;font-size:14px}
+
+/* intro animation */
+.intro-ov{position:fixed;inset:0;z-index:100;background:var(--bg);transition:opacity .6s ease;cursor:pointer}
+.intro-ov svg{position:absolute;inset:0}
+.intro-ov .snake{fill:none;stroke:var(--ink);stroke-linecap:square;stroke-linejoin:miter;transition:opacity .25s}
+.intro-ov .logo{position:absolute;opacity:0;transition:opacity .25s}
+.intro-ov.done .logo{opacity:1}.intro-ov.done .snake{opacity:0}
+.intro-ov.out{opacity:0;pointer-events:none}
+.intro-on body{overflow:hidden}
