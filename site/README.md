@@ -7,7 +7,7 @@ It uses the same Google Sheet, photos, logo and font as the catalogue one folder
 
 | File | What it controls |
 |---|---|
-| `site-config.js` | Tagline, carousel pictures, series order and cover photos, the Collect page texts and commission prices, exhibitions, education, newsletter |
+| `site-config.js` | Carousel photos, "Look closer" details to find, series order and cover photos, the Collect page texts and commission prices, exhibitions, education, newsletter |
 | `../config.js` | Name, email, Instagram, bio, series descriptions, Google Sheet link |
 | `../images/` | Photos, named by reference code. Bigger photos (1600 px or more) make the carousel sharper |
 

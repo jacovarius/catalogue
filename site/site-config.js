@@ -8,9 +8,19 @@ window.SITE = {
   // One short line under your name on the home page.
   tagline: "Paintings of San Francisco, built up in layers of texture.",
 
-  // HOME CAROUSEL: reference codes of the works to show, in order.
-  // Use your best photos here: these show big.
-  hero: ["AJ-2023-016", "AJ-2026-001", "AJ-2025-002", "AJ-2025-017", "AJ-2025-004", "AJ-2025-003", "AJ-2023-012", "AJ-2025-016"],
+  // HOME CAROUSEL: full-screen photos, in order. Each one is either
+  //   { ref: "AJ-2023-016" }                 a work's photo (links to it), or
+  //   { src: "hero/studio-1.jpg", text: "In the studio" }   any photo you put in site/hero/
+  // focus: the point the slow zoom moves toward, as "left% top%" ("50% 50%" is the centre).
+  // Use big photos here (2400 px wide or more): they fill the whole screen.
+  hero: [
+    { ref: "AJ-2023-016", focus: "60% 40%" },
+    { ref: "AJ-2025-016", focus: "35% 40%" },
+    { ref: "AJ-2023-023", focus: "40% 40%" },
+    { ref: "AJ-2025-015", focus: "50% 70%" },
+    { ref: "AJ-2025-007", focus: "45% 45%" },
+    { ref: "AJ-2023-012", focus: "35% 50%" }
+  ],
   heroSeconds: 6,            // time per slide
 
   // WORK PAGE: the order of the series and the photo used as each square.
@@ -30,6 +40,27 @@ window.SITE = {
     "Wavy Victorians": "AJ-2023-013",
     "Victorian Kaleidoscope": "AJ-2023-012",
     "Victorian Beetles": "AJ-2023-010"
+  },
+
+  // LOOK CLOSER: little things hidden in a painting for visitors to find.
+  // x and y say where it is: 0 is the left/top edge, 1 the right/bottom edge.
+  // The ones below are examples I placed; change, remove or add your own.
+  details: {
+    "AJ-2024-055": [
+      { x: 0.38, y: 0.76, find: "a cat mid-leap" },
+      { x: 0.60, y: 0.91, find: "the cat it's leaping at" }
+    ],
+    "AJ-2024-062": [
+      { x: 0.18, y: 0.46, find: "a cat upstairs" },
+      { x: 0.67, y: 0.91, find: "a cat downstairs" }
+    ],
+    "AJ-2025-024": [
+      { x: 0.14, y: 0.64, find: "a 'no smoking' sign" },
+      { x: 0.09, y: 0.40, find: "the signal lights" }
+    ],
+    "AJ-2025-008": [
+      { x: 0.49, y: 0.68, find: "who this window belongs to" }
+    ]
   },
 
   // COLLECT PAGE: the ways to work with you. Edit the words freely.

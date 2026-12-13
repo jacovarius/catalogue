@@ -9,7 +9,7 @@ const page = document.body.dataset.page;
 const email = (P.email || '').toLowerCase();
 const mail = (subject, body) => `mailto:${email}?subject=${encodeURIComponent(subject)}${body ? '&body=' + encodeURIComponent(body) : ''}`;
 const igHandle = (P.ig || '').replace(/^@/, '');
-const NAV = [['work.html', 'Work', ['work', 'series']], ['collect.html', 'Collect', ['collect']], ['about.html', 'About', ['about']], ['contact.html', 'Contact', ['contact']]];
+const NAV = [['work.html', 'Work', ['work', 'series']], ['look-closer.html', 'Look closer', ['closer']], ['collect.html', 'Collect', ['collect']], ['about.html', 'About', ['about']], ['contact.html', 'Contact', ['contact']]];
 
 // ---------- shell ----------
 function header() {
@@ -80,6 +80,7 @@ function tile(w) {
   return `<li><button class="tile" data-ref="${esc(w.inv)}">
     <span class="sq"><img src="${esc(img(w))}" alt="${esc(w.t)}" loading="lazy"></span>
     <span class="cap"><b class="disp">${esc(w.t)}</b><span>${esc([w.y, w.dim].filter(Boolean).join(' · '))}</span>
+    ${((S.details || {})[w.inv] || []).length ? `<span class="lc">${S.details[w.inv].length} things to find</span>` : ''}
     ${w.st === 'sold' ? '<span class="st sold">Sold</span>' : w.st === 'reserved' ? '<span class="st">On hold</span>' : ''}</span>
   </button></li>`;
 }
@@ -89,14 +90,19 @@ function bindTiles(root, list) {
 function openWork(ref, list) {
   let i = list.findIndex(w => w.inv === ref); if (i < 0) return;
   const d = document.createElement('dialog'); d.className = 'work'; document.body.append(d);
-  const draw = () => { const w = list[i];
+  const coarse = matchMedia('(pointer: coarse)').matches;
+  let lensOn = !coarse;
+  const draw = () => { const w = list[i], det = ((S.details || {})[w.inv] || []).map(x => ({ ...x })), found = new Set();
     const msg = `Hello Alvar, I'm interested in "${w.t}" (${w.y}${w.inv ? ', ref. ' + w.inv : ''}). Could you tell me more about it?`;
-    d.innerHTML = `<div class="w-img"><img src="${esc(img(w))}" alt="${esc(w.t)}"></div>
+    d.innerHTML = `<div class="w-img"><div class="w-pic"><img src="${esc(img(w))}" alt="${esc(w.t)}"><div class="marks"></div><div class="lens" aria-hidden="true"></div></div>
+      <div class="w-tools"><button class="lens-btn" aria-pressed="${lensOn}">Magnifier ${lensOn ? 'on' : 'off'}</button><span class="mu small">${lensOn ? (coarse ? 'Hold and drag on the painting' : 'Move over the painting') : 'Turn on to look up close'}</span></div></div>
     <div class="w-inf">
       <div class="w-bar"><button data-go="-1" aria-label="Previous work">←</button><button data-go="1" aria-label="Next work">→</button><button class="x" aria-label="Close">×</button></div>
       <p class="kick">${esc(w.ser)}</p>
       <h2 class="disp">${esc(w.t)}</h2>
       <dl><dt>Year</dt><dd>${esc(w.y)}</dd><dt>Medium</dt><dd>${esc(w.med)}</dd>${w.dim ? `<dt>Size</dt><dd>${esc(w.dim)}</dd>` : ''}</dl>
+      ${det.length ? `<section class="hunt"><h3 class="disp">Can you find…</h3><ul>${det.map((x, k) => `<li data-k="${k}"><span class="box" aria-hidden="true"></span>${esc(x.find)}</li>`).join('')}</ul>
+        <p class="hunt-st mu small" aria-live="polite">Click on the painting where you spot it.</p><button class="linkish reveal">Show me</button></section>` : ''}
       <p class="w-st ${w.st || 'available'}"><span class="dot"></span>${statusTxt(w)}${available(w) && price(w) ? ' · ' + price(w) : ''}</p>
       ${w.st === 'sold' || w.st === 'nfs'
         ? `<p class="mu">This piece has found a home. Ask about a similar painting or a commission.</p><a class="btn" href="${mail('Similar to ' + w.t, msg.replace('interested in', 'interested in something like'))}">Ask about something similar</a>`
@@ -104,11 +110,38 @@ function openWork(ref, list) {
     </div>`;
     d.querySelector('.x').onclick = () => d.close();
     d.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { i = (i + +b.dataset.go + list.length) % list.length; draw(); });
+    d.querySelector('.lens-btn').onclick = () => { lensOn = !lensOn; draw(); };
+    const pic = d.querySelector('.w-pic'), im = pic.querySelector('img'), lens = pic.querySelector('.lens'), marks = pic.querySelector('.marks'), box = d.querySelector('.w-img');
+    const fit = () => { if (!im.naturalWidth) return; const r = im.naturalWidth / im.naturalHeight, cw = box.clientWidth - 40, ch = Math.min(innerHeight * (innerWidth < 820 ? .58 : .78), 900);
+      let W = Math.min(cw, 900), H = W / r; if (H > ch) { H = ch; W = H * r; } im.style.width = W + 'px'; im.style.height = H + 'px'; };
+    im.complete ? fit() : im.addEventListener('load', fit); d._fit = fit;
+    pic.classList.toggle('lensing', lensOn);
+    const Z = 3, R = () => lens.offsetWidth / 2;
+    const at = e => { const b = im.getBoundingClientRect(); return { x: (e.clientX - b.left) / b.width, y: (e.clientY - b.top) / b.height, b }; };
+    const move = e => { if (!lensOn) return; const { x, y, b } = at(e); if (x < 0 || y < 0 || x > 1 || y > 1) { lens.style.opacity = 0; return; }
+      lens.style.opacity = 1; lens.style.left = x * b.width + 'px'; lens.style.top = y * b.height + 'px';
+      lens.style.backgroundImage = `url("${im.src}")`; lens.style.backgroundSize = `${b.width * Z}px ${b.height * Z}px`;
+      lens.style.backgroundPosition = `${-(x * b.width * Z - R())}px ${-(y * b.height * Z - R())}px`; };
+    pic.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' || e.buttons) move(e); });
+    pic.addEventListener('pointerdown', e => { if (lensOn && e.pointerType !== 'mouse') { pic.setPointerCapture(e.pointerId); move(e); } });
+    pic.addEventListener('pointerleave', () => lens.style.opacity = 0);
+    pic.addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') lens.style.opacity = 0; });
+    if (!det.length) return;
+    const st = d.querySelector('.hunt-st');
+    const mark = (k, how) => { if (found.has(k)) return; found.add(k); const x = det[k];
+      marks.insertAdjacentHTML('beforeend', `<span class="mark ${how}" style="left:${x.x * 100}%;top:${x.y * 100}%"><i></i><b>${esc(x.find)}</b></span>`);
+      d.querySelector(`.hunt li[data-k="${k}"]`).classList.add('got');
+      const n = [...found].length; st.textContent = n === det.length ? (how === 'shown' ? 'There they are. Now look again, there is always more.' : `You found all ${n}. Nice eye.`) : `${n} of ${det.length} found.`; };
+    pic.addEventListener('click', e => { const { x, y, b } = at(e), r = b.width / b.height;
+      let best = -1, bd = 0.09; det.forEach((p, k) => { if (found.has(k)) return; const dd = Math.hypot((p.x - x) * Math.max(r, 1), (p.y - y) * Math.max(1 / r, 1)); if (dd < bd) { bd = dd; best = k; } });
+      if (best > -1) mark(best, 'got'); else { st.textContent = 'Not there. Keep looking…'; } });
+    d.querySelector('.reveal').onclick = () => det.forEach((x, k) => mark(k, 'shown'));
   };
-  d.addEventListener('close', () => d.remove());
+  const onR = () => d._fit && d._fit(); addEventListener('resize', onR);
+  d.addEventListener('close', () => { removeEventListener('resize', onR); d.remove(); });
   d.addEventListener('click', e => { if (e.target === d) d.close(); });
   d.addEventListener('keydown', e => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { i = (i + (e.key === 'ArrowRight' ? 1 : -1) + list.length) % list.length; draw(); } });
-  draw(); d.showModal();
+  d.showModal(); draw();
 }
 function seriesGrid(list) {
   return `<ul class="grid series">${list.map(s => `<li><a class="tile" href="series.html?s=${s.slug}">
@@ -117,53 +150,57 @@ function seriesGrid(list) {
 }
 
 // ---------- hero carousel ----------
+function heroSlides() {
+  return (S.hero || []).map(h => typeof h === 'string' ? { ref: h } : h).map(h => {
+    const w = h.ref ? byRef(h.ref) : null;
+    const src = h.src ? (/^https:/.test(h.src) ? h.src : h.src) : img(w);
+    return src ? { src, w, focus: h.focus || '50% 50%', text: h.text || '' } : null; }).filter(Boolean);
+}
 function hero() {
-  const ws = (S.hero || []).map(byRef).filter(Boolean);
-  if (!ws.length) return '';
-  return `<section class="hero" aria-roledescription="carousel" aria-label="Featured paintings">
-    <div class="h-track">${ws.map((w, k) => `<figure class="h-slide${k ? '' : ' on'}" aria-roledescription="slide" aria-label="${k + 1} of ${ws.length}" ${k ? 'aria-hidden="true"' : ''}>
-      <div class="h-bg" style="background-image:url('${esc(img(w))}')"></div>
-      <img src="${esc(img(w))}" alt="${esc(w.t)}, ${esc(w.y)}" ${k > 1 ? 'loading="lazy"' : ''}>
-      <figcaption><a href="series.html?s=${slug(w.ser)}"><span class="kick">${esc(w.ser)}</span><b class="disp">${esc(w.t)}</b><span class="mu">${esc(w.y)}${w.dim ? ' · ' + esc(w.dim) : ''}</span><span class="more">View the series →</span></a></figcaption>
-    </figure>`).join('')}</div>
-    <div class="h-ctl">
-      <button class="h-prev" aria-label="Previous painting">←</button>
-      <div class="h-dots">${ws.map((w, k) => `<button aria-label="Show ${esc(w.t)}"${k ? '' : ' aria-current="true"'}></button>`).join('')}</div>
-      <button class="h-next" aria-label="Next painting">→</button>
-      <button class="h-play" aria-label="Pause slideshow">❚❚</button>
-    </div>
+  const ss = heroSlides(); if (!ss.length) return '';
+  return `<section class="hero" aria-roledescription="carousel" aria-label="Featured">
+    ${ss.map((h, k) => `<figure class="h-slide${k ? '' : ' on'}" aria-roledescription="slide" aria-label="${k + 1} of ${ss.length}"${k ? ' aria-hidden="true"' : ''}>
+      <img src="${esc(h.src)}" alt="${esc(h.w ? h.w.t : h.text)}" style="object-position:${esc(h.focus)};transform-origin:${esc(h.focus)}"${k > 1 ? ' loading="lazy"' : ''}>
+      <figcaption>${h.w ? `<button class="h-cap" data-ref="${esc(h.w.inv)}"><b class="disp">${esc(h.w.t)}</b><span>${esc(h.w.ser)}, ${esc(h.w.y)}</span><span class="more">Look closer →</span></button>`
+        : h.text ? `<span class="h-cap"><b class="disp">${esc(h.text)}</b></span>` : ''}</figcaption>
+    </figure>`).join('')}
+    <button class="h-arrow h-prev" aria-label="Previous">←</button><button class="h-arrow h-next" aria-label="Next">→</button>
+    <div class="h-ctl"><div class="h-dots">${ss.map((h, k) => `<button aria-label="Slide ${k + 1}"${k ? '' : ' aria-current="true"'}><i></i></button>`).join('')}</div>
+      <button class="h-play" aria-label="Pause slideshow">Pause</button></div>
   </section>`;
 }
 function startHero(root) {
   const el = root.querySelector('.hero'); if (!el) return;
   const slides = [...el.querySelectorAll('.h-slide')], dots = [...el.querySelectorAll('.h-dots button')], play = el.querySelector('.h-play');
-  let i = 0, timer = null, paused = matchMedia('(prefers-reduced-motion: reduce)').matches, hover = false;
+  const secs = S.heroSeconds || 6; el.style.setProperty('--secs', secs + 's');
+  let i = 0, timer = null, paused = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const show = n => { i = (n + slides.length) % slides.length;
     slides.forEach((s, k) => { s.classList.toggle('on', k === i); s.toggleAttribute('aria-hidden', k !== i); });
-    dots.forEach((d, k) => d.toggleAttribute('aria-current', k === i)); };
-  const tick = () => { clearTimeout(timer); if (!paused && !hover) timer = setTimeout(() => { show(i + 1); tick(); }, (S.heroSeconds || 6) * 1000); };
-  const setPlay = () => { play.textContent = paused ? '▶' : '❚❚'; play.setAttribute('aria-label', paused ? 'Play slideshow' : 'Pause slideshow'); tick(); };
-  el.querySelector('.h-prev').onclick = () => { show(i - 1); tick(); };
-  el.querySelector('.h-next').onclick = () => { show(i + 1); tick(); };
-  dots.forEach((d, k) => d.onclick = () => { show(k); tick(); });
-  play.onclick = () => { paused = !paused; setPlay(); };
-  el.addEventListener('mouseenter', () => { hover = true; tick(); }); el.addEventListener('mouseleave', () => { hover = false; tick(); });
-  el.addEventListener('focusin', () => { hover = true; tick(); }); el.addEventListener('focusout', () => { hover = false; tick(); });
+    dots.forEach((d, k) => { d.toggleAttribute('aria-current', k === i); d.classList.toggle('past', k < i); }); };
+  const tick = () => { clearTimeout(timer); el.classList.toggle('paused', paused); if (!paused) timer = setTimeout(() => { show(i + 1); tick(); }, secs * 1000); };
+  const restart = n => { show(n); el.classList.add('reset'); void el.offsetWidth; el.classList.remove('reset'); tick(); };
+  el.querySelector('.h-prev').onclick = () => restart(i - 1);
+  el.querySelector('.h-next').onclick = () => restart(i + 1);
+  dots.forEach((d, k) => d.onclick = () => restart(k));
+  play.onclick = () => { paused = !paused; play.textContent = paused ? 'Play' : 'Pause'; play.setAttribute('aria-label', paused ? 'Play slideshow' : 'Pause slideshow'); tick(); };
+  el.querySelectorAll('.h-cap[data-ref]').forEach(b => b.onclick = () => { paused = true; tick(); openWork(b.dataset.ref, heroSlides().map(h => h.w).filter(Boolean)); });
+  document.addEventListener('keydown', e => { if (document.querySelector('dialog[open]')) return; if (e.key === 'ArrowRight') restart(i + 1); if (e.key === 'ArrowLeft') restart(i - 1); });
   let x0 = null; el.addEventListener('touchstart', e => x0 = e.touches[0].clientX, { passive: true });
-  el.addEventListener('touchend', e => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 40) { show(i + (dx < 0 ? 1 : -1)); tick(); } x0 = null; });
-  setPlay();
+  el.addEventListener('touchend', e => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 40) restart(i + (dx < 0 ? 1 : -1)); x0 = null; });
+  if (paused) play.textContent = 'Play';
+  tick();
 }
 
 // ---------- pages ----------
 const PAGES = {
   home() {
-    const ss = seriesList(), ways = S.ways || [];
-    return `${hero()}
-    <section class="intro wrap"><h1 class="disp">${esc(P.name)}</h1><p>${esc(S.tagline || '')}</p>
-      <div class="acts"><a class="btn pri" href="work.html">See the work</a><a class="btn" href="collect.html">Collect</a></div></section>
-    <section class="wrap"><div class="sec-h"><h2 class="disp">Series</h2><a href="work.html">All series →</a></div>${seriesGrid(ss.slice(0, 8))}</section>
-    ${ways.length ? `<section class="wrap ways-strip"><div class="sec-h"><h2 class="disp">Ways to collect</h2></div>
-      <ul class="ways">${ways.map(w => `<li><a href="collect.html#${esc(w.id)}"><b class="disp">${esc(w.title)}</b><span>${esc(w.text.split('. ')[0])}.</span><span class="more">${esc(w.action)} →</span></a></li>`).join('')}</ul></section>` : ''}`;
+    return hero() || PAGES.work();
+  },
+  closer() {
+    const D = S.details || {}, ws = DATA.works.filter(w => (D[w.inv] || []).length);
+    return `<section class="wrap"><div class="pg-h"><h1 class="disp">Look closer</h1>
+      <p class="lead">My paintings are full of small things: a cat in a window, a sign, a bit of trash on the curb. Open a painting, move the magnifier over it and see how many you can find.</p></div>
+      <ul class="grid works" data-list="closer">${ws.map(tile).join('')}</ul></section>`;
   },
   work() {
     return `<section class="wrap"><div class="pg-h"><h1 class="disp">Work</h1><p class="mu">Paintings by series, newest first. Open a series to see every piece.</p></div>${seriesGrid(seriesList())}</section>`;
@@ -211,7 +248,9 @@ const PAGES = {
 };
 
 function after(root) {
-  if (page === 'home') startHero(root);
+  if (page === 'home') { startHero(root); document.body.classList.add('is-home'); }
+  const cl = root.querySelector('[data-list="closer"]');
+  if (cl) bindTiles(cl, [...cl.querySelectorAll('[data-ref]')].map(b => byRef(b.dataset.ref)));
   const sl = root.querySelector('[data-list="series"]');
   if (sl) bindTiles(sl, [...sl.querySelectorAll('[data-ref]')].map(b => byRef(b.dataset.ref)));
   const av = root.querySelector('[data-list="avail"]');
