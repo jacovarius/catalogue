@@ -20,7 +20,8 @@ window.CATALOGUE_CONFIG = {
       "showSold": true,
       "prices": true,
       "bio": "Alvar Jacomet (b. 1995, Los Angeles) is an American-Argentinian painter living and working in San Francisco. Working mostly in acrylic, he breaks the city's architecture into new shapes and structures, building up texture and dimension with everyday household materials.\nHis work has been shown at the de Young Museum and at Bay Area galleries including Mothbelly Gallery and Strike Slip Gallery.",
-      "bio_es": "Alvar Jacomet (Los Ángeles, 1995) es un pintor estadounidense-argentino que vive y trabaja en San Francisco. Trabajando sobre todo con acrílico, descompone la arquitectura de la ciudad en nuevas formas y estructuras, y construye textura y volumen con materiales cotidianos de la casa.\nSu obra se expuso en el de Young Museum y en galerías de la Bahía como Mothbelly Gallery y Strike Slip Gallery."
+      "bio_es": "Alvar Jacomet (Los Ángeles, 1995) es un pintor estadounidense-argentino que vive y trabaja en San Francisco. Trabajando sobre todo con acrílico, descompone la arquitectura de la ciudad en nuevas formas y estructuras, y construye textura y volumen con materiales cotidianos de la casa.\nSu obra se expuso en el de Young Museum y en galerías de la Bahía como Mothbelly Gallery y Strike Slip Gallery.",
+      "photo": "images/portrait.jpg"
   },
 
   // Series descriptions shown above each series.

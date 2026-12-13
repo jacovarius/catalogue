@@ -6,8 +6,8 @@ const LS={get(k,d){try{const v=localStorage.getItem('aj.'+k);return v==null?d:JS
 const RGB={available:[43,122,61],reserved:[227,155,22],sold:[215,38,46],nfs:[141,141,136],exhibition:[138,85,214]};
 const STN={en:{available:'Available',reserved:'On hold',sold:'Sold',nfs:'Not for sale',exhibition:'On exhibition','':'Not set'},es:{available:'Disponible',reserved:'Reservada',sold:'Vendida',nfs:'No a la venta',exhibition:'En exhibición','':'Sin definir'}};
 const PT={
-en:{sel:'Catalogue',prepared:'Prepared for',works:n=>`${n} ${n===1?'work':'works'}`,about:'About the artist',avail:'Availability',por:'Price on request',st:STN.en,title:'Title',year:'Year',medium:'Medium',dims:'Dimensions',price:'Price',ref:'Ref.',rights:'All rights reserved.',coverArt:'Cover artwork:'},
-es:{sel:'Catálogo',prepared:'Preparado para',works:n=>`${n} ${n===1?'obra':'obras'}`,about:'Sobre el artista',avail:'Disponibilidad',por:'Precio a consultar',st:STN.es,title:'Título',year:'Año',medium:'Técnica',dims:'Medidas',price:'Precio',ref:'Ref.',rights:'Todos los derechos reservados.',coverArt:'Obra de portada:'}};
+en:{sel:'Catalogue',prepared:'Prepared for',works:n=>`${n} ${n===1?'work':'works'}`,about:'About the artist',avail:'Availability',por:'Price on request',st:STN.en,title:'Title',year:'Year',medium:'Medium',dims:'Dimensions',price:'Price',ref:'Ref.',rights:'All rights reserved.',coverArt:'Cover artwork:',index:'Available works'},
+es:{sel:'Catálogo',prepared:'Preparado para',works:n=>`${n} ${n===1?'obra':'obras'}`,about:'Sobre el artista',avail:'Disponibilidad',por:'Precio a consultar',st:STN.es,title:'Título',year:'Año',medium:'Técnica',dims:'Medidas',price:'Precio',ref:'Ref.',rights:'Todos los derechos reservados.',coverArt:'Obra de portada:',index:'Obras disponibles'}};
 let PL='en';const t=k=>k==='untitled'?(PL==='es'?'Sin título':'Untitled'):k;
 const safeSrc=PUB.src;
 let prof={name:'Alvar Jacomet',units:'both',cur:'USD'};
@@ -58,25 +58,22 @@ async function buildPdf(o,items,onp){const P=PT[o.lang],D=await makeDoc(o.paper,
  const dateS=new Intl.DateTimeFormat(o.lang==='es'?'es-AR':'en-US',{month:'long',year:'numeric'}).format(new Date());
  const fit=(s,max,w)=>{const lw=Math.max(...String(s).split(/\s+/).map(x=>D.width(x,1,'disp')),1);return Math.max(16,Math.min(max,w/lw))};
  const hero=o.cover?items.filter(w=>w.img).sort((a,b)=>((b.fav?1e5:0)+(b.iw?Math.max(b.iw,b.ih):1000))-((a.fav?1e5:0)+(a.iw?Math.max(a.iw,a.ih):1000)))[0]:null;
- if(o.cover){D.add();const hd=hero?await imgData(hero.img,1600):null,land=o.layout!=='grid',ih=land?H*.6:H*.52;
+ if(o.cover){D.add();const hd=hero?await imgData(hero.img,1600):null,land=o.layout!=='grid',ml=wrap(o.msg,9,'normal',Math.min(W-2*M,380)).slice(0,4),ih=(land?H*.6:H*.52)-ml.length*13-(ml.length?12:0);
   await D.img(hd,M,M+(land?8:40),W-2*M,ih);let y=M+(land?8:40)+ih+(land?46:64);
   const tz=Math.min(land?28:30,(W-2*M)/Math.max(1,D.width(title.toUpperCase(),1,'disp')+title.length*.2));
   D.spaced(title.toUpperCase(),W/2,y,tz,'disp',[17,17,17],tz*.2,'center');y+=tz*.55+16;
   D.spaced(name.toUpperCase(),W/2,y,10,'normal',[17,17,17],2.2,'center');y+=20;
   D.spaced([to?P.prepared+' '+to:'',dateS].filter(Boolean).join('  ·  ').toUpperCase(),W/2,y,7,'normal',MU,1.4,'center');
   if(D.logo){const lh=land?26:30,lw=lh*D.logo.width/D.logo.height;D.logoAt(W/2-lw/2,H-M-lh+(land?10:0),lh)}
-  D.add();const lines=[];const cw=Math.min(W-2*M,420);
-  if(to){lines.push(['sp',P.prepared.toUpperCase(),7,MU]);lines.push(['t',to,13,'disp']);lines.push(['gap',18])}
-  for(const l of wrap(o.msg,10,'normal',cw))lines.push(['t',l,10,'normal']);if(String(o.msg||'').trim())lines.push(['gap',22]);
-  for(const c of contact)lines.push(['t',c,9,'normal',MU]);lines.push(['gap',26]);
-  const cov=hero?[hero.t,hero.med,dimTxt(hero.dim,'in',o.lang)].filter(Boolean).join(', '):'';
-  for(const l of wrap(`© ${new Date().getFullYear()} ${name}. ${P.rights}${cov?' '+P.coverArt+' '+cov+'.':''}`.toUpperCase(),6.5,'normal',cw+40))lines.push(['sp',l,6.5,MU]);
-  const hgt=lines.reduce((a,l)=>a+(l[0]==='gap'?l[1]:l[2]*1.75),0);let yy=(H-hgt)/2;
-  for(const l of lines){if(l[0]==='gap'){yy+=l[1];continue}yy+=l[2]*1.2;if(l[0]==='sp')D.spaced(l[1],W/2,yy,l[2],'normal',l[3],1.1,'center');else T(l[1],W/2,yy,l[2],l[3]==='disp'?'disp':'normal',l[4]||null,'center');yy+=l[2]*.55}}
+  let my=y+22;for(const l of ml){T(l,W/2,my,9,'normal',[60,60,60],'center');my+=13}}
  const bio=String((o.lang==='es'?(prof.bio_es||prof.bio):(prof.bio||prof.bio_es))||'').trim();
- if(o.about&&bio){D.add();const cw=Math.min(W-2*M,440),x0=(W-cw)/2,bl=[];for(const para of bio.split(/\n+/)){for(const l of wrap(para,10.5,'normal',cw))bl.push(l);bl.push('')}
-  const hh=60+bl.length*16+20+contact.length*14;let y=Math.max(M+20,(H-hh)/2);D.spaced(P.about.toUpperCase(),W/2,y,15,'disp',[17,17,17],3,'center');y+=44;
-  for(const l of bl){if(l)T(l,x0,y,10.5,'normal',[40,40,40]);y+=l?16:8}y+=14;for(const c of contact){T(c,W/2,y,8.5,'normal',MU,'center');y+=14}}
+ const credit=(()=>{const cv=hero?[hero.t,hero.med,dimTxt(hero.dim,'in',o.lang)].filter(Boolean).join(', '):'';return `© ${new Date().getFullYear()} ${name}. ${P.rights}${cv?' '+P.coverArt+' '+cv+'.':''}`})();
+ if(o.about&&(bio||prof.photo)){D.add();D.spaced(P.about.toUpperCase(),M,M+16,15,'disp',[17,17,17],3);
+  const pd=prof.photo?await imgData(prof.photo,1200):null;let x0=M,cw=Math.min(W-2*M,460),top=M+58;
+  if(pd){const bw=(W-2*M)*.36,bh=H-2*M-110;const r=await D.img(pd,M,top,bw,bh);x0=M+bw+40;cw=Math.min(W-x0-M,400);if(r.x>M){/* keep photo flush left */}}
+  let y=top+12;for(const para of bio.split(/\n+/)){for(const l of wrap(para,10.5,'normal',cw)){T(l,x0,y,10.5,'normal',[40,40,40]);y+=16}y+=8}
+  T(contact.join('     '),x0,H-M-24,8.5,'normal',[60,60,60]);
+  for(const [i,l] of wrap(credit.toUpperCase(),6,'normal',W-x0-M).slice(0,2).entries())D.spaced(l,x0,H-M-8+i*9,6,'normal',MU,.8)}
  let n=0;const tick=()=>onp&&onp(++n,items.length);
  if(o.layout==='sheet'){for(const w of items){D.add();const d=await imgData(w.img,1600),ar=d?d.h/d.w:1.25;
    const cap=async(x,y,mid)=>{const rows=[[w.t||t('untitled'),13,'disp',[17,17,17]],...[dimTxt(w.dim,prof.units,o.lang),w.med].filter(Boolean).map(v=>[v,9,'normal',[40,40,40]]),...(w.inv?[[w.inv,7.5,'normal',MU]]:[])],lb=plabel(w,o);
@@ -95,12 +92,21 @@ async function buildPdf(o,items,onp){const P=PT[o.lang],D=await makeDoc(o.paper,
    wrap(w.med,9,'normal',cW[3]).slice(0,3).forEach((l,j)=>T(l,cX[3],ty+j*11.5,9,'normal',[60,60,60]));wrap(dimTxt(w.dim,prof.units,o.lang),9,'normal',cW[4]).slice(0,3).forEach((l,j)=>T(l,cX[4],ty+j*11.5,9,'normal',[60,60,60]));
    const lb=plabel(w,o);if(lb)lab(lb,pX-D.width(lb.t,10,'bold')-(lb.c?10:0),ty,10);
    D.line(M,y+rh,W-M,y+rh,[228,228,224]);y+=rh;tick()}}
- const N=D.count();if(o.layout==='list')for(let i=0;i<N;i++){if(o.cover&&i<2)continue;D.setPage(i);D.logoAt(M,H-30,14);T([name,prof.site,prof.email].filter(Boolean).join('   ·   '),M+(D.logo?20:0),H-20,8,'normal',MU);T(`${i+1} / ${N}`,W-M,H-20,8,'normal',MU,'right')}
+ const avail=items.filter(w=>!['sold','nfs'].includes(w.st||''));
+ if(o.index&&avail.length){const rh=30,cX=M,dX=M+(W-2*M)*.34,pX=W-M;let y=0;
+  const head=()=>{D.add();D.spaced(P.index.toUpperCase(),M,M+16,15,'disp',[17,17,17],3);y=M+52;D.line(M,y,W-M,y,[200,200,196]);y+=4};head();
+  for(const w of avail){if(y+rh>H-M-20)head();const ty=y+18;
+   T(one(w.t||t('untitled'),10,'bold',dX-cX-14),cX,ty,10,'bold');
+   T(one([w.y,w.med,dimTxt(w.dim,prof.units,o.lang)].filter(Boolean).join('  ·  '),8.5,'normal',pX-dX-120),dX,ty,8.5,'normal',[70,70,70]);
+   const m=+w.pr?money(w.pr,o.lang):'',pt2=w.st==='reserved'?P.st.reserved:(o.prices&&m?m:P.por);T(pt2,pX,ty,9.5,w.st==='reserved'?'normal':'bold',w.st==='reserved'?RGB.reserved:null,'right');
+   y+=rh;D.line(M,y,W-M,y,[228,228,224])}}
+ const N=D.count();if(o.layout!=='list'){for(let i=o.cover?1:0;i<N;i++){D.setPage(i);T(String(i+1),W-M,H-22,7.5,'normal',MU,'right')}}
+ else for(let i=0;i<N;i++){if(o.cover&&i<1)continue;D.setPage(i);D.logoAt(M,H-30,14);T([name,prof.site,prof.email].filter(Boolean).join('   ·   '),M+(D.logo?20:0),H-20,8,'normal',MU);T(`${i+1} / ${N}`,W-M,H-20,8,'normal',MU,'right')}
  return{blob:await D.blob(),fn:safeName(`${name} - ${title}${to?' - '+to:''} - ${today()}`)+'.pdf'}}
 // ---------- page ----------
 const KST=['available','reserved','sold','nfs','exhibition'];
 let W=[],sel=new Set(LS.get('pdfsel',[])),F={q:'',s:'',st:''};
-let PO=Object.assign({layout:'sheet',paper:'letter',lang:'en',cover:true,prices:true,status:true,about:true},LS.get('pdfopt',{}),{to:'',msg:'',title:''});
+let PO=Object.assign({layout:'sheet',paper:'letter',lang:'en',cover:true,prices:true,status:true,about:true,index:true},LS.get('pdfopt',{}),{to:'',msg:'',title:''});
 const saveSel=()=>LS.set('pdfsel',[...sel]),saveOpt=()=>{const{to,msg,title,...r}=PO;LS.set('pdfopt',r)};
 const shown=()=>{const q=F.q.trim().toLowerCase();return W.filter(w=>(!F.s||w.ser===F.s)&&(!F.st||(F.st==='-'?!w.st:w.st===F.st))&&(!q||[w.t,w.inv,w.ser,w.med,String(w.y)].join(' ').toLowerCase().includes(q)))};
 const picked=()=>W.filter(w=>sel.has(w.id));
@@ -116,7 +122,7 @@ function renderOpts(){const it=picked(),seg=(k,vals)=>`<div class="seg">${vals.m
  <div class="fld"><label class="lbl" for="o_to">Prepared for (optional)</label><input id="o_to" data-o="to" value="${esc(PO.to)}" placeholder="e.g. Jane Smith, Gallery X"></div>
  <div class="fld"><label class="lbl" for="o_title">Cover title</label><input id="o_title" data-o="title" value="${esc(PO.title)}" placeholder="${esc(PT[PO.lang].sel)}"></div>
  <div class="fld"><label class="lbl" for="o_msg">Cover message (optional)</label><textarea id="o_msg" data-o="msg" rows="3">${esc(PO.msg)}</textarea></div>
- <div class="tgs">${[['cover','Cover page'],['prices','Show prices'],['status','Show status (sold, on hold)'],['about','"About the artist" page']].map(([k,l])=>`<label><input type="checkbox" data-ck="${k}"${PO[k]?' checked':''}> ${l}</label>`).join('')}</div>
+ <div class="tgs">${[['cover','Cover page'],['prices','Show prices'],['status','Show status (sold, on hold)'],['about','"About the artist" page'],['index','Index of available works at the end']].map(([k,l])=>`<label><input type="checkbox" data-ck="${k}"${PO[k]?' checked':''}> ${l}</label>`).join('')}</div>
  ${noPr?`<p class="warn">${noPr} of these ${noPr===1?'has':'have'} no price in the sheet, so ${noPr===1?'it':'they'} will say "Price on request".</p>`:''}
  <div class="prog hide" id="prog"><i></i></div><p id="pmsg" aria-live="polite"></p>
  <button type="button" class="btn pri big" id="go"${it.length?'':' disabled'}>Download PDF</button>`}
