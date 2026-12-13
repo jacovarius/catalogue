@@ -10,9 +10,9 @@ function parseCSV(txt){txt=String(txt).replace(/^﻿/,'');const rows=[];let row=
   else if(c==='"')q=true;else if(c===','){row.push(f);f=''}else if(c==='\n'||c==='\r'){if(c==='\r'&&txt[i+1]==='\n')i++;row.push(f);rows.push(row);row=[];f=''}else f+=c}
  if(f!==''||row.length){row.push(f);rows.push(row)}return rows}
 const num=v=>{v=String(v??'').replace(/[^\d.,-]/g,'');if(!v)return null;v=v.replace(/,(?=\d{3}(\D|$))/g,'').replace(',','.');const n=+v;return isFinite(n)?n:null};
-const H={reference:'inv',title:'t',year:'y',series:'ser',medium:'med',dimensions:'dim',support:'sup',type:'kind','units in stock':'qty',status:'st','price (usd)':'pr',price:'pr',photo:'photo','photo file':'photo'};
+const H={reference:'inv',title:'t',year:'y',series:'ser',medium:'med',dimensions:'dim',support:'sup',type:'kind','units in stock':'qty',status:'st','price (usd)':'pr',price:'pr',photo:'photo','photo file':'photo','show on public':'show'};
 function fromRows(rows){const head=(rows[0]||[]).map(h=>H[String(h).trim().toLowerCase()]||'');const out=[];
- rows.slice(1).forEach((r,i)=>{const w={};head.forEach((k,j)=>{if(k)w[k]=String(r[j]??'').trim()});if(!w.t)return;
+ rows.slice(1).forEach((r,i)=>{const w={};head.forEach((k,j)=>{if(k)w[k]=String(r[j]??'').trim()});if(!w.t||/^(no|false|0)$/i.test(w.show||''))return;
   const kind=KI[(w.kind||'').toLowerCase()]||'original',y=num(w.y);
   out.push({id:w.inv||('row'+(i+2)),inv:w.inv||'',t:w.t,y:y?Math.round(y):'',ser:w.ser||'',med:w.med||'',dim:w.dim||'',sup:w.sup||'',kind,
    qty:kind==='original'?null:num(w.qty),st:ST[(w.st||'').toLowerCase()]||'',pr:num(w.pr),pub:true,o:i,img:imgFor(w)})});return out}

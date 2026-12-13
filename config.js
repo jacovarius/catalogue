@@ -5,7 +5,7 @@ window.CATALOGUE_CONFIG = {
 
   // Paste the "Publish to web" CSV link of the "Public" tab here, between the quotes.
   // While it is empty, the site uses the saved copy in data.js.
-  sheetCsvUrl: "",
+  sheetCsvUrl: "https://docs.google.com/spreadsheets/d/e/2PACX-1vSRBlwOfC6yEjNEHtdBf7SkYZfcbm1h9fEiASozkGUvE6rnDKshtU8LuEglPdfJXlAAf2hbIAElVtLG/pub?gid=777001&single=true&output=csv",
 
   // Photos live in the images folder, named by reference code, e.g. images/AJ-2024-012.jpg
   imagesFolder: "images/",
