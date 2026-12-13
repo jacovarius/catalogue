@@ -1,8 +1,12 @@
 /**
  * Alvar Jacomet · Studio
- * A private editing page for the Inventory tab. Only the owner's Google account can open it
- * (Deploy → Web app → "Who has access: Only myself").
+ * A private editing page for the Inventory tab, locked with a passcode.
+ * Deploy → Web app → Execute as: Me, Who has access: Anyone.
  */
+
+// ▼▼▼ Type your own passcode between the quotes (at least 10 characters). Don't share it. ▼▼▼
+const PASSCODE = 'CHANGE-ME';
+// ▲▲▲
 const TAB = 'Inventory';
 const PREFIX = 'AJ';
 const REPO = 'jacovarius/catalogue';           // where the website (and its photos) live
@@ -30,8 +34,29 @@ function fmtDate_(v) {
   return String(v == null ? '' : v).trim();
 }
 
+/** Checks the passcode. Too many wrong tries locks the studio for 15 minutes. */
+function check_(code) {
+  if (PASSCODE === 'CHANGE-ME' || PASSCODE.length < 10) throw new Error('SETUP: Set your passcode in Code.gs first (line 8), then deploy a new version.');
+  const cache = CacheService.getScriptCache();
+  const fails = +(cache.get('fails') || 0);
+  if (fails >= 10) throw new Error('LOCKED: Too many wrong passcodes. Try again in 15 minutes.');
+  const a = String(code || ''), b = PASSCODE;
+  let diff = a.length ^ b.length;
+  for (let i = 0; i < Math.max(a.length, b.length); i++) diff |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);
+  if (diff) {
+    cache.put('fails', String(fails + 1), 900);
+    Utilities.sleep(1500);
+    throw new Error('PASSCODE: That passcode is not right.');
+  }
+}
+
 /** Everything the page needs in one call. */
-function getData() {
+function getData(code) {
+  check_(code);
+  return data_();
+}
+
+function data_() {
   const sh = sheet_();
   const n = sh.getLastRow();
   const vals = n > 1 ? sh.getRange(2, 1, n - 1, NCOL).getValues() : [];
@@ -74,7 +99,8 @@ function clean_(w) {
 }
 
 /** Add a new work (no row) or update an existing one (found by its reference code). */
-function saveWork(input) {
+function saveWork(code, input) {
+  check_(code);
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
@@ -97,14 +123,15 @@ function saveWork(input) {
       row = blank >= 0 ? blank + 2 : n + 1;
     }
     sh.getRange(row, 1, 1, FIELDS.length).setValues([FIELDS.map(k => w[k])]);
-    return { ok: true, inv: w.inv, data: getData() };
+    return { ok: true, inv: w.inv, data: data_() };
   } finally {
     lock.releaseLock();
   }
 }
 
 /** Put a photo on the website: images/<Reference>.jpg in the GitHub repository. */
-function uploadPhoto(inv, base64) {
+function uploadPhoto(code, inv, base64) {
+  check_(code);
   const token = PropertiesService.getScriptProperties().getProperty('GITHUB_TOKEN');
   if (!token) throw new Error('Photo upload is not set up yet (see step 2 of the instructions).');
   if (!/^[A-Za-z0-9-]+$/.test(inv)) throw new Error('Save the work first, so it has a reference code.');
@@ -116,10 +143,10 @@ function uploadPhoto(inv, base64) {
   const body = { message: 'Photo for ' + inv, content: base64 };
   if (sha) body.sha = sha;
   const res = UrlFetchApp.fetch(url, { method: 'put', headers: head, contentType: 'application/json', payload: JSON.stringify(body), muteHttpExceptions: true });
-  const code = res.getResponseCode();
-  if (code !== 200 && code !== 201) {
-    if (code === 401 || code === 403) throw new Error('GitHub refused the photo: the access key may have expired. Make a new one (step 2 of the instructions).');
-    throw new Error('GitHub did not accept the photo (error ' + code + ').');
+  const status = res.getResponseCode();
+  if (status !== 200 && status !== 201) {
+    if (status === 401 || status === 403) throw new Error('GitHub refused the photo: the access key may have expired. Make a new one (step 2 of the instructions).');
+    throw new Error('GitHub did not accept the photo (error ' + status + ').');
   }
   return { ok: true };
 }

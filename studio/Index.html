@@ -51,18 +51,25 @@ main{padding:20px max(4vw,16px) 60px}
 </head>
 <body>
 <header><span class="logo" role="img" aria-label="Logo"></span><div><h1>Studio</h1><p class="sub" id="sub">Loading your inventory…</p></div>
-<div class="acts"><button class="btn pri" id="add">+ Add work</button><a class="btn" href="<?= SITE ?>" target="_blank">Public site</a><a class="btn" href="<?= SITE ?>pdf.html" target="_blank">Make a PDF</a><a class="btn" id="sheet" href="#" target="_blank">Sheet</a></div></header>
+<div class="acts"><button class="btn pri" id="add">+ Add work</button><button class="btn" id="lock" title="Forget the passcode on this browser">Lock</button><a class="btn" href="<?= SITE ?>" target="_blank">Public site</a><a class="btn" href="<?= SITE ?>pdf.html" target="_blank">Make a PDF</a><a class="btn" id="sheet" href="#" target="_blank">Sheet</a></div></header>
 <div class="bar"><input id="q" type="search" placeholder="Search title, reference, series, buyer…" aria-label="Search"><select id="fS" aria-label="Series"><option value="">All series</option></select><select id="fSt" aria-label="Status"></select></div>
 <main><div class="grid" id="grid"></div></main>
 <div class="ov hide" id="ov"><form class="ed" id="ed" novalidate></form></div>
 <div class="toast hide" id="toast" role="status"></div>
+<div class="ov hide" id="gate" style="justify-content:center;align-items:center"><form class="ed" id="gf" style="height:auto;width:min(420px,92%)"><h2>Studio</h2><p class="sub" style="margin:0 0 16px">Enter your passcode. This browser will remember it.</p>
+<div class="f"><label for="pc">Passcode</label><input id="pc" type="password" autocomplete="current-password" required></div><p class="msg" id="gmsg" aria-live="polite"></p><button class="btn pri" type="submit">Open studio</button></form></div>
 <script>
 const SITE=<?!= JSON.stringify(SITE) ?>;
 const ST=['','Available','On hold','Sold','Not for sale','On exhibition'],COL={Available:'#2b7a3d','On hold':'#e39b16',Sold:'#d7262e','Not for sale':'#8d8d88','On exhibition':'#8a55d6'};
 const KIND=['Original','Limited edition','Print'],SUP=['Canvas','Wood','Canvas board','Paper','Panel','Other'];
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let D={works:[]},F={q:'',s:'',st:''},cur=null,bust={};
-const run=(fn,...a)=>new Promise((ok,no)=>google.script.run.withSuccessHandler(ok).withFailureHandler(e=>no(e))[fn](...a));
+let PC=localStorage.getItem('aj.pc')||'';
+const clean=e=>{const m=String(e&&e.message||e).replace(/^(Exception|Error):\s*/,'');return m};
+const run=(fn,...a)=>new Promise((ok,no)=>google.script.run.withSuccessHandler(ok).withFailureHandler(e=>{const m=clean(e);if(/^(PASSCODE|LOCKED|SETUP):/.test(m)){gate(m.replace(/^\w+:\s*/,''));no(new Error('Locked'))}else no(new Error(m))})[fn](PC,...a));
+function gate(msg){localStorage.removeItem('aj.pc');PC='';$('#gate').classList.remove('hide');$('#gmsg').className='msg'+(msg?' err':'');$('#gmsg').textContent=msg||'';$('#pc').value='';$('#pc').focus()}
+function start(){$('#sub').textContent='Loading your inventory…';run('getData').then(d=>{D=d;localStorage.setItem('aj.pc',PC);$('#gate').classList.add('hide');fill();render()}).catch(err=>{if(err.message!=='Locked')$('#sub').textContent='Could not load the sheet: '+err.message})}
+document.getElementById('gf').addEventListener('submit',e=>{e.preventDefault();PC=$('#pc').value.trim();$('#gmsg').className='msg';$('#gmsg').textContent='Checking…';start()});
 const img=w=>w.inv?`${SITE}images/${encodeURIComponent(w.inv)}.jpg${bust[w.inv]?'?v='+bust[w.inv]:''}`:'';
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.remove('hide');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.add('hide'),3200)}
 function fill(){const sers=[...new Set(D.works.map(w=>String(w.ser).trim()).filter(Boolean))].sort();
@@ -104,7 +111,7 @@ $('#ed').addEventListener('submit',async e=>{e.preventDefault();const v=Object.f
  v.pr=String(v.pr||'').replace(/[$,\s]/g,'');if(cur){v.inv=cur;v.origInv=cur}const b=$('#save');b.disabled=true;m.className='msg';m.textContent='Saving…';
  try{const r=await run('saveWork',v);D=r.data;fill();render();toast((cur?'Saved ':'Added ')+r.inv);if(!cur){open(r.inv)}else close()}
  catch(err){m.className='msg err';m.textContent=err.message||String(err);b.disabled=false}});
-document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.open!=null)open(b.dataset.open);else if(b.id==='add')open(null);else if(b.matches('[data-close]'))close()});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.open!=null)open(b.dataset.open);else if(b.id==='add')open(null);else if(b.matches('[data-close]'))close();else if(b.id==='lock'){D={works:[]};render();gate('Locked. Enter your passcode to open the studio again.')}});
 $('#ov').addEventListener('click',e=>{if(e.target.id==='ov')close()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&cur!==undefined&&!$('#ov').classList.contains('hide'))close()});
 document.addEventListener('change',async e=>{const x=e.target;
@@ -116,7 +123,7 @@ document.addEventListener('change',async e=>{const x=e.target;
   catch(err){m.className='msg err';m.textContent=err.message||String(err)}}});
 $('#q').addEventListener('input',e=>{F.q=e.target.value;render()});
 function shrink(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const r=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*r);c.height=Math.round(im.height*r);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.86).split(',')[1])};im.onerror=()=>no(new Error('That file could not be read as an image.'));im.src=u})}
-run('getData').then(d=>{D=d;fill();render()}).catch(err=>{$('#sub').textContent='Could not load the sheet: '+(err.message||err)});
+if(PC)start();else gate('');
 </script>
 </body>
 </html>
