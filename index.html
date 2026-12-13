@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Alvar Jacomet · Catalogue</title>
+<meta name="description" content="Paintings by Alvar Jacomet, San Francisco. Browse the collection by series and ask about any work.">
+<link rel="icon" href="assets/logo.png">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<div id="app"></div>
+<script src="config.js"></script>
+<script src="data.js"></script>
+<script src="assets/pub.js"></script>
+<script src="assets/load.js"></script>
+<script>
+(async()=>{const saved=(()=>{try{return localStorage.getItem('aj.lang')||''}catch{return ''}})(),lang=saved||((navigator.language||'').startsWith('es')?'es':'en');
+ const app=PUB.mount(document.getElementById('app'),{lang,loading:' ',onLang:l=>{try{localStorage.setItem('aj.lang',l)}catch{}}});
+ const d=await CAT.load();app.update(d,{loading:''});document.documentElement.dataset.source=d.source})();
+</script>
+</body>
+</html>
