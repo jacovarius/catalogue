@@ -6,7 +6,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--body);o
 button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}button:disabled{opacity:.4;cursor:default}
 :focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 .hide{display:none!important}
-.logo{display:block;background:url(logo.png) center/contain no-repeat;aspect-ratio:200/253;flex:none}
+.logo{display:block;background:url(logo.png) center/contain no-repeat;aspect-ratio:200/224;flex:none}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .logo{filter:invert(1)}}
 :root[data-theme=dark] .logo{filter:invert(1)}
 .disp{font-family:var(--disp);font-weight:500;letter-spacing:.01em}
