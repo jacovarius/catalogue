@@ -90,12 +90,9 @@ function bindTiles(root, list) {
 function openWork(ref, list) {
   let i = list.findIndex(w => w.inv === ref); if (i < 0) return;
   const d = document.createElement('dialog'); d.className = 'work'; document.body.append(d);
-  const coarse = matchMedia('(pointer: coarse)').matches;
-  let lensOn = !coarse;
   const draw = () => { const w = list[i], det = ((S.details || {})[w.inv] || []).map(x => ({ ...x })), found = new Set();
     const msg = `Hello Alvar, I'm interested in "${w.t}" (${w.y}${w.inv ? ', ref. ' + w.inv : ''}). Could you tell me more about it?`;
-    d.innerHTML = `<div class="w-img"><div class="w-pic"><img src="${esc(img(w))}" alt="${esc(w.t)}"><div class="marks"></div><div class="lens" aria-hidden="true"></div></div>
-      <div class="w-tools"><button class="lens-btn" aria-pressed="${lensOn}">Magnifier ${lensOn ? 'on' : 'off'}</button><span class="mu small">${lensOn ? (coarse ? 'Hold and drag on the painting' : 'Move over the painting') : 'Turn on to look up close'}</span></div></div>
+    d.innerHTML = `<div class="w-img"><div class="w-pic"><img src="${esc(img(w))}" alt="${esc(w.t)}"><div class="marks"></div></div></div>
     <div class="w-inf">
       <div class="w-bar"><button data-go="-1" aria-label="Previous work">←</button><button data-go="1" aria-label="Next work">→</button><button class="x" aria-label="Close">×</button></div>
       <p class="kick">${esc(w.ser)}</p>
@@ -110,22 +107,11 @@ function openWork(ref, list) {
     </div>`;
     d.querySelector('.x').onclick = () => d.close();
     d.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { i = (i + +b.dataset.go + list.length) % list.length; draw(); });
-    d.querySelector('.lens-btn').onclick = () => { lensOn = !lensOn; draw(); };
-    const pic = d.querySelector('.w-pic'), im = pic.querySelector('img'), lens = pic.querySelector('.lens'), marks = pic.querySelector('.marks'), box = d.querySelector('.w-img');
+    const pic = d.querySelector('.w-pic'), im = pic.querySelector('img'), marks = pic.querySelector('.marks'), box = d.querySelector('.w-img');
     const fit = () => { if (!im.naturalWidth) return; const r = im.naturalWidth / im.naturalHeight, cw = box.clientWidth - 40, ch = Math.min(innerHeight * (innerWidth < 820 ? .58 : .78), 900);
       let W = Math.min(cw, 900), H = W / r; if (H > ch) { H = ch; W = H * r; } im.style.width = W + 'px'; im.style.height = H + 'px'; };
     im.complete ? fit() : im.addEventListener('load', fit); d._fit = fit;
-    pic.classList.toggle('lensing', lensOn);
-    const Z = 3, R = () => lens.offsetWidth / 2;
     const at = e => { const b = im.getBoundingClientRect(); return { x: (e.clientX - b.left) / b.width, y: (e.clientY - b.top) / b.height, b }; };
-    const move = e => { if (!lensOn) return; const { x, y, b } = at(e); if (x < 0 || y < 0 || x > 1 || y > 1) { lens.style.opacity = 0; return; }
-      lens.style.opacity = 1; lens.style.left = x * b.width + 'px'; lens.style.top = y * b.height + 'px';
-      lens.style.backgroundImage = `url("${im.src}")`; lens.style.backgroundSize = `${b.width * Z}px ${b.height * Z}px`;
-      lens.style.backgroundPosition = `${-(x * b.width * Z - R())}px ${-(y * b.height * Z - R())}px`; };
-    pic.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' || e.buttons) move(e); });
-    pic.addEventListener('pointerdown', e => { if (lensOn && e.pointerType !== 'mouse') { pic.setPointerCapture(e.pointerId); move(e); } });
-    pic.addEventListener('pointerleave', () => lens.style.opacity = 0);
-    pic.addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') lens.style.opacity = 0; });
     if (!det.length) return;
     const st = d.querySelector('.hunt-st');
     const mark = (k, how) => { if (found.has(k)) return; found.add(k); const x = det[k];
@@ -199,7 +185,7 @@ const PAGES = {
   closer() {
     const D = S.details || {}, ws = DATA.works.filter(w => (D[w.inv] || []).length);
     return `<section class="wrap"><div class="pg-h"><h1 class="disp">Look closer</h1>
-      <p class="lead">My paintings are full of small things: a cat in a window, a sign, a bit of trash on the curb. Open a painting, move the magnifier over it and see how many you can find.</p></div>
+      <p class="lead">My paintings are full of small things: a cat in a window, a sign, a bit of trash on the curb. Open a painting and see how many you can find.</p></div>
       <ul class="grid works" data-list="closer">${ws.map(tile).join('')}</ul></section>`;
   },
   work() {
