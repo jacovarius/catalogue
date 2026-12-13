@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<style>
+@font-face{font-family:"Paralucent Stencil";src:url("<?= SITE ?>assets/paralucent.otf") format("opentype");font-display:swap}
+:root{--ink:#111;--bg:#fff;--pn:#f2f2f0;--ln:#e2e2de;--mu:#66665f;--disp:"Paralucent Stencil",Helvetica,Arial,sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;font:16px/1.5 Helvetica,Arial,sans-serif;color:var(--ink);background:var(--bg)}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}button:disabled{opacity:.4;cursor:default}
+.hide{display:none!important}
+.btn{min-height:44px;padding:0 18px;border:1.5px solid var(--ink);background:var(--bg);font-weight:600;font-size:14px;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;border-radius:0}
+a.btn{color:var(--ink)}.btn.pri{background:var(--ink);color:var(--bg)}
+select{appearance:none;-webkit-appearance:none;background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23888' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 12px center/11px 7px;padding:0 35px 0 12px!important}
+header{display:flex;flex-wrap:wrap;gap:16px 24px;align-items:center;padding:22px max(4vw,16px) 16px;border-bottom:1.5px solid var(--ink)}
+.logo{width:72px;aspect-ratio:200/224;background:url("<?= SITE ?>assets/logo.png") center/contain no-repeat;flex:none}
+h1{font-family:var(--disp);font-weight:500;font-size:clamp(30px,5vw,44px);line-height:1;margin:0}
+.sub{margin:4px 0 0;color:var(--mu);font-size:14px}
+.acts{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.bar{position:sticky;top:0;z-index:3;background:var(--bg);display:flex;flex-wrap:wrap;gap:8px;padding:12px max(4vw,16px);border-bottom:1px solid var(--ln)}
+.bar input,.bar select{min-height:44px;border:1.5px solid var(--ln);background-color:var(--bg);padding:0 12px;border-radius:0}
+.bar input{flex:1 1 220px}
+main{padding:20px max(4vw,16px) 60px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:24px 18px}
+.card{display:flex;flex-direction:column;gap:6px}
+.ph{aspect-ratio:1;background:var(--pn);display:grid;place-items:center;overflow:hidden;padding:8%;border:0;width:100%}
+.ph img{max-width:100%;max-height:100%;object-fit:contain}
+.ph.none::after{content:"No photo";color:var(--mu);font-size:13px}
+.ct{font-family:var(--disp);font-size:17px;line-height:1.15;margin:4px 0 0;font-weight:500;background:none;border:0;padding:0;text-align:left}
+.cm{color:var(--mu);font-size:13px;margin:0}
+.card select{min-height:36px;border:1px solid var(--ln);font-size:13px}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:6px}
+.empty{color:var(--mu);padding:60px 0;text-align:center}
+/* editor */
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:10;display:flex;justify-content:flex-end}
+.ed{background:var(--bg);width:min(560px,100%);height:100%;overflow:auto;padding:22px 24px 40px}
+.ed h2{font-family:var(--disp);font-weight:500;font-size:28px;margin:0 0 4px;line-height:1.1}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.f{margin:0 0 12px}.f label{display:block;font-size:13px;font-weight:600;margin-bottom:5px}
+.f input,.f select,.f textarea{width:100%;min-height:44px;border:1.5px solid var(--ln);padding:8px 10px;border-radius:0;background-color:var(--bg)}
+.f input:focus,.f select:focus,.f textarea:focus{border-color:var(--ink);outline:none}
+.hint{font-size:12px;color:var(--mu);margin:4px 0 0}
+.sec{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mu);margin:20px 0 10px;border-top:1px solid var(--ln);padding-top:14px}
+.big{display:flex;gap:14px;align-items:center;margin:10px 0 16px}
+.big .ph{width:140px;flex:none;padding:6%}.big .ph img{width:100%;height:100%}
+.msg{min-height:1.4em;font-size:14px;margin:8px 0}.msg.err{color:#c0261f}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;font-size:14px;z-index:20}
+@media (max-width:560px){.row{grid-template-columns:1fr}.acts{margin-left:0}}
+</style>
+</head>
+<body>
+<header><span class="logo" role="img" aria-label="Logo"></span><div><h1>Studio</h1><p class="sub" id="sub">Loading your inventory…</p></div>
+<div class="acts"><button class="btn pri" id="add">+ Add work</button><a class="btn" href="<?= SITE ?>" target="_blank">Public site</a><a class="btn" href="<?= SITE ?>pdf.html" target="_blank">Make a PDF</a><a class="btn" id="sheet" href="#" target="_blank">Sheet</a></div></header>
+<div class="bar"><input id="q" type="search" placeholder="Search title, reference, series, buyer…" aria-label="Search"><select id="fS" aria-label="Series"><option value="">All series</option></select><select id="fSt" aria-label="Status"></select></div>
+<main><div class="grid" id="grid"></div></main>
+<div class="ov hide" id="ov"><form class="ed" id="ed" novalidate></form></div>
+<div class="toast hide" id="toast" role="status"></div>
+<script>
+const SITE=<?!= JSON.stringify(SITE) ?>;
+const ST=['','Available','On hold','Sold','Not for sale','On exhibition'],COL={Available:'#2b7a3d','On hold':'#e39b16',Sold:'#d7262e','Not for sale':'#8d8d88','On exhibition':'#8a55d6'};
+const KIND=['Original','Limited edition','Print'],SUP=['Canvas','Wood','Canvas board','Paper','Panel','Other'];
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let D={works:[]},F={q:'',s:'',st:''},cur=null,bust={};
+const run=(fn,...a)=>new Promise((ok,no)=>google.script.run.withSuccessHandler(ok).withFailureHandler(e=>no(e))[fn](...a));
+const img=w=>w.inv?`${SITE}images/${encodeURIComponent(w.inv)}.jpg${bust[w.inv]?'?v='+bust[w.inv]:''}`:'';
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.remove('hide');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.add('hide'),3200)}
+function fill(){const sers=[...new Set(D.works.map(w=>String(w.ser).trim()).filter(Boolean))].sort();
+ $('#fS').innerHTML='<option value="">All series</option>'+sers.map(s=>`<option${F.s===s?' selected':''}>${esc(s)}</option>`).join('');
+ $('#fSt').innerHTML='<option value="">Any status</option>'+ST.slice(1).map(s=>`<option${F.st===s?' selected':''}>${s}</option>`).join('')+`<option value="-"${F.st==='-'?' selected':''}>No status yet</option>`;
+ const c=k=>D.works.filter(w=>w.st===k).length;$('#sub').textContent=`${D.works.length} works · ${c('Available')} available · ${c('Sold')} sold`;
+ if(D.sheetUrl)$('#sheet').href=D.sheetUrl}
+function list(){const q=F.q.trim().toLowerCase();return D.works.filter(w=>(!F.s||w.ser===F.s)&&(!F.st||(F.st==='-'?!w.st:w.st===F.st))&&(!q||[w.t,w.inv,w.ser,w.med,w.buyer,w.loc,w.notes,w.y].join(' ').toLowerCase().includes(q)))
+ .sort((a,b)=>(+b.y||0)-(+a.y||0)||String(b.inv).localeCompare(String(a.inv)))}
+function render(){const l=list();$('#grid').innerHTML=l.length?l.map(w=>`<div class="card"><button type="button" class="ph" data-open="${esc(w.inv)}" aria-label="Edit ${esc(w.t)}">${w.inv?`<img src="${esc(img(w))}" alt="" loading="lazy" onerror="this.parentNode.classList.add('none');this.remove()">`:''}</button>
+ <button type="button" class="ct" data-open="${esc(w.inv)}">${esc(w.t)}</button><p class="cm">${esc([w.y,w.inv,w.pub==='No'?'Hidden':''].filter(Boolean).join(' · '))}</p>
+ <select data-st="${esc(w.inv)}" aria-label="Status of ${esc(w.t)}">${ST.map(s=>`<option value="${s}"${w.st===s?' selected':''}>${s||'Status: not set'}</option>`).join('')}</select></div>`).join(''):'<p class="empty">No works match.</p>'}
+function field(k,label,html,hint){return `<div class="f"><label for="e_${k}">${label}</label>${html}${hint?`<p class="hint">${hint}</p>`:''}</div>`}
+const inp=(k,v,extra='')=>`<input id="e_${k}" name="${k}" value="${esc(v)}" ${extra}>`;
+const sel=(k,v,opts,blank)=>`<select id="e_${k}" name="${k}">${opts.map(o=>`<option value="${esc(o)}"${String(v)===o?' selected':''}>${esc(o||blank||'')}</option>`).join('')}</select>`;
+function open(inv){const w=inv?D.works.find(x=>x.inv===inv):{t:'',y:new Date().getFullYear(),kind:'Original',st:'Available',pub:'Yes',sup:'Canvas'};if(!w)return;cur=inv||null;
+ const sers=[...new Set(D.works.map(x=>x.ser).filter(Boolean))].sort();
+ $('#ed').innerHTML=`<div style="display:flex;justify-content:space-between;gap:10px;align-items:start"><div><h2>${inv?esc(w.t):'New work'}</h2><p class="sub">${inv?esc(w.inv):'The reference code is made for you when you save.'}</p></div><button type="button" class="btn" data-close>Close</button></div>
+ ${inv?`<div class="big"><span class="ph${w.inv?'':' none'}">${w.inv?`<img src="${esc(img(w))}" alt="" onerror="this.parentNode.classList.add('none');this.remove()">`:''}</span><div>${D.photoUpload?`<label class="btn" style="cursor:pointer">Upload photo<input type="file" accept="image/*" id="photo" class="hide"></label><p class="hint">JPG or PNG. It appears on the website within a minute or two.</p>`:`<p class="hint">To add photos from here, finish step 2 of the setup. Until then, upload them to the images folder on GitHub, named ${esc(w.inv)}.jpg.</p>`}</div></div>`:''}
+ ${field('t','Title *',inp('t',w.t,'required autocomplete="off"'))}
+ <div class="row">${field('y','Year *',inp('y',w.y,'inputmode="numeric" maxlength="4" required'))}${field('ser','Series',inp('ser',w.ser,'list="sers" autocomplete="off"')+`<datalist id="sers">${sers.map(s=>`<option value="${esc(s)}">`).join('')}</datalist>`,'Pick one from the list to keep names consistent.')}</div>
+ ${field('med','Medium',inp('med',w.med,'placeholder="Acrylic on canvas"'))}
+ <div class="row">${field('dim','Dimensions',inp('dim',w.dim,'placeholder="24 × 36 in"'),'Width × height, with in or cm.')}${field('sup','Support',sel('sup',w.sup||'',['',...SUP],'—'))}</div>
+ <div class="sec">Sale</div>
+ <div class="row">${field('st','Status',sel('st',w.st||'',ST,'Not set'))}${field('pr','Price (USD)',inp('pr',w.pr,'inputmode="decimal" placeholder="Empty = price on request"'))}</div>
+ <div class="row">${field('kind','Type',sel('kind',w.kind||'Original',KIND))}${field('qty','Units in stock',inp('qty',w.qty,'inputmode="numeric"'),'Only for editions and prints.')}</div>
+ ${field('pub','Show on public site',sel('pub',w.pub==='No'?'No':'Yes',['Yes','No']))}
+ <div class="sec">Private (never shown on the website)</div>
+ <div class="row">${field('loc','Location',inp('loc',w.loc,'placeholder="Studio, gallery…"'))}${field('buyer','Buyer',inp('buyer',w.buyer))}</div>
+ ${field('soldOn','Date sold',inp('soldOn',w.soldOn,'type="date"'))}
+ ${field('notes','Notes',`<textarea id="e_notes" name="notes" rows="3">${esc(w.notes)}</textarea>`)}
+ <p class="msg" id="emsg" aria-live="polite"></p>
+ <div style="display:flex;gap:8px"><button class="btn pri" type="submit" id="save">${inv?'Save changes':'Add work'}</button><button type="button" class="btn" data-close>Cancel</button></div>`;
+ $('#ov').classList.remove('hide');$('#e_t').focus()}
+function close(){$('#ov').classList.add('hide');cur=null}
+function check(v){if(!v.t.trim())return['t','Add a title.'];if(!/^\d{4}$/.test(String(v.y).trim()))return['y','Year should look like 2026.'];if(v.pr&&!/^\$?\s*[\d,]+(\.\d+)?$/.test(String(v.pr).trim()))return['pr','Price should be a number, like 1200.'];if(v.qty&&!/^\d+$/.test(String(v.qty).trim()))return['qty','Units should be a whole number.'];return null}
+$('#ed').addEventListener('submit',async e=>{e.preventDefault();const v=Object.fromEntries(new FormData(e.target)),m=$('#emsg');const bad=check(v);
+ if(bad){m.className='msg err';m.textContent=bad[1];$('#e_'+bad[0]).focus();return}
+ v.pr=String(v.pr||'').replace(/[$,\s]/g,'');if(cur){v.inv=cur;v.origInv=cur}const b=$('#save');b.disabled=true;m.className='msg';m.textContent='Saving…';
+ try{const r=await run('saveWork',v);D=r.data;fill();render();toast((cur?'Saved ':'Added ')+r.inv);if(!cur){open(r.inv)}else close()}
+ catch(err){m.className='msg err';m.textContent=err.message||String(err);b.disabled=false}});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.open!=null)open(b.dataset.open);else if(b.id==='add')open(null);else if(b.matches('[data-close]'))close()});
+$('#ov').addEventListener('click',e=>{if(e.target.id==='ov')close()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&cur!==undefined&&!$('#ov').classList.contains('hide'))close()});
+document.addEventListener('change',async e=>{const x=e.target;
+ if(x.dataset.st!=null){const w=D.works.find(w=>w.inv===x.dataset.st);if(!w)return;x.disabled=true;
+  try{const r=await run('saveWork',{...w,st:x.value,origInv:w.inv});D=r.data;fill();render();toast(w.inv+': '+(x.value||'status cleared'))}catch(err){toast(err.message||String(err));render()}return}
+ if(x.id==='fS'){F.s=x.value;render()}if(x.id==='fSt'){F.st=x.value;render()}
+ if(x.id==='photo'&&x.files[0]){const m=$('#emsg');m.className='msg';m.textContent='Uploading photo…';
+  try{const b64=await shrink(x.files[0]);await run('uploadPhoto',cur,b64);bust[cur]=Date.now();m.textContent='Photo uploaded. It shows on the website in a minute or two.';const im=$('.big .ph');im.classList.remove('none');im.innerHTML=`<img src="data:image/jpeg;base64,${b64}" alt="">`}
+  catch(err){m.className='msg err';m.textContent=err.message||String(err)}}});
+$('#q').addEventListener('input',e=>{F.q=e.target.value;render()});
+function shrink(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const r=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*r);c.height=Math.round(im.height*r);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.86).split(',')[1])};im.onerror=()=>no(new Error('That file could not be read as an image.'));im.src=u})}
+run('getData').then(d=>{D=d;fill();render()}).catch(err=>{$('#sub').textContent='Could not load the sheet: '+(err.message||err)});
+</script>
+</body>
+</html>
