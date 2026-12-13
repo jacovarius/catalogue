@@ -103,7 +103,7 @@ async function buildPdf(o,items,onp){const P=PT[o.lang],D=await makeDoc(o.paper,
    T(one([w.y,w.med,dimTxt(w.dim,prof.units,o.lang)].filter(Boolean).join('  ·  '),8.5,'normal',pX-dX-96),dX,ty,8.5,'normal',[70,70,70]);
    const m=+w.pr?money(w.pr,o.lang):'',pt2=w.st==='reserved'?P.st.reserved:(o.prices&&m?m:P.por);T(pt2,pX,ty,9.5,w.st==='reserved'?'normal':'bold',w.st==='reserved'?RGB.reserved:null,'right');
    y+=rh;D.line(M,y,W-M,y,[228,228,224])}}
- const N=D.count();for(let i=0;i<N;i++){D.setPage(i);if(D.logo)D.logoAt(LG.x,LG.y,LG.h)}if(o.layout!=='list'){for(let i=o.cover?1:0;i<N;i++){D.setPage(i);T(String(i+1),W-M,H-22,7.5,'normal',MU,'right')}}
+ const N=D.count();if(o.cover&&D.logo){D.setPage(0);D.logoAt(LG.x,LG.y,LG.h)}if(o.layout!=='list'){for(let i=o.cover?1:0;i<N;i++){D.setPage(i);T(String(i+1),W-M,H-22,7.5,'normal',MU,'right')}}
  else for(let i=0;i<N;i++){if(o.cover&&i<1)continue;D.setPage(i);T([name,prof.site,prof.email].filter(Boolean).join('   ·   '),M,H-20,8,'normal',MU);T(`${i+1} / ${N}`,W-M,H-20,8,'normal',MU,'right')}
  return{blob:await D.blob(),fn:safeName(`${name} - ${title}${to?' - '+to:''} - ${today()}`)+'.pdf'}}
 // ---------- page ----------
