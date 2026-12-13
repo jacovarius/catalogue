@@ -21,7 +21,51 @@ window.CATALOGUE_CONFIG = {
       "prices": true,
       "bio": "Alvar Jacomet (b. 1995, Los Angeles) is an American-Argentinian painter living and working in San Francisco. Working mostly in acrylic, he breaks the city's architecture into new shapes and structures, building up texture and dimension with everyday household materials.\nHis work has been shown at the de Young Museum and at Bay Area galleries including Mothbelly Gallery and Strike Slip Gallery.",
       "bio_es": "Alvar Jacomet (Los Ángeles, 1995) es un pintor estadounidense-argentino que vive y trabaja en San Francisco. Trabajando sobre todo con acrílico, descompone la arquitectura de la ciudad en nuevas formas y estructuras, y construye textura y volumen con materiales cotidianos de la casa.\nSu obra se expuso en el de Young Museum y en galerías de la Bahía como Mothbelly Gallery y Strike Slip Gallery.",
-      "photo": "images/portrait.jpg"
+      "photo": "images/portrait.jpg",
+      "shows": [
+          [
+              "2025",
+              "Ripple & Ruptures, Hotel Biron, San Francisco (solo)"
+          ],
+          [
+              "2025",
+              "Waves and Warps, Manny's, San Francisco (solo)"
+          ],
+          [
+              "2025",
+              "The City at Night, Mothbelly Gallery, San Francisco"
+          ],
+          [
+              "2025",
+              "California Dreaming, Pacific Art League, Palo Alto"
+          ],
+          [
+              "2025",
+              "The Heart Is Still Here, Harry Williams Gallery, San Francisco"
+          ],
+          [
+              "2023",
+              "Textures & Tremors, Hotel Biron, San Francisco (solo)"
+          ],
+          [
+              "2023",
+              "de Young Open 2023, de Young Museum, San Francisco"
+          ],
+          [
+              "2022",
+              "Vicky's Metamorphosis, Hotel Biron, San Francisco (solo)"
+          ]
+      ],
+      "edu": [
+          [
+              "2021–23",
+              "Certificate of Achievement in Digital Illustration, City College of San Francisco"
+          ],
+          [
+              "2015–18",
+              "Visual Arts studies, National University of the Arts, Buenos Aires"
+          ]
+      ]
   },
 
   // Series descriptions shown above each series.

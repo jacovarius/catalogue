@@ -6,8 +6,8 @@ const LS={get(k,d){try{const v=localStorage.getItem('aj.'+k);return v==null?d:JS
 const RGB={available:[43,122,61],reserved:[227,155,22],sold:[215,38,46],nfs:[141,141,136],exhibition:[138,85,214]};
 const STN={en:{available:'Available',reserved:'On hold',sold:'Sold',nfs:'Not for sale',exhibition:'On exhibition','':'Not set'},es:{available:'Disponible',reserved:'Reservada',sold:'Vendida',nfs:'No a la venta',exhibition:'En exhibición','':'Sin definir'}};
 const PT={
-en:{sel:'Catalogue',prepared:'Prepared for',works:n=>`${n} ${n===1?'work':'works'}`,about:'About the artist',avail:'Availability',por:'Price on request',st:STN.en,title:'Title',year:'Year',medium:'Medium',dims:'Dimensions',price:'Price',ref:'Ref.',rights:'All rights reserved.',coverArt:'Cover artwork:',index:'Available works'},
-es:{sel:'Catálogo',prepared:'Preparado para',works:n=>`${n} ${n===1?'obra':'obras'}`,about:'Sobre el artista',avail:'Disponibilidad',por:'Precio a consultar',st:STN.es,title:'Título',year:'Año',medium:'Técnica',dims:'Medidas',price:'Precio',ref:'Ref.',rights:'Todos los derechos reservados.',coverArt:'Obra de portada:',index:'Obras disponibles'}};
+en:{sel:'Catalogue',prepared:'Prepared for',works:n=>`${n} ${n===1?'work':'works'}`,about:'About the artist',avail:'Availability',por:'Price on request',st:STN.en,title:'Title',year:'Year',medium:'Medium',dims:'Dimensions',price:'Price',ref:'Ref.',rights:'All rights reserved.',coverArt:'Cover artwork:',index:'Available works',shows:'Selected exhibitions',edu:'Education'},
+es:{sel:'Catálogo',prepared:'Preparado para',works:n=>`${n} ${n===1?'obra':'obras'}`,about:'Sobre el artista',avail:'Disponibilidad',por:'Precio a consultar',st:STN.es,title:'Título',year:'Año',medium:'Técnica',dims:'Medidas',price:'Precio',ref:'Ref.',rights:'Todos los derechos reservados.',coverArt:'Obra de portada:',index:'Obras disponibles',shows:'Exposiciones seleccionadas',edu:'Formación'}};
 let PL='en';const t=k=>k==='untitled'?(PL==='es'?'Sin título':'Untitled'):k;
 const safeSrc=PUB.src;
 let prof={name:'Alvar Jacomet',units:'both',cur:'USD'};
@@ -72,6 +72,9 @@ async function buildPdf(o,items,onp){const P=PT[o.lang],D=await makeDoc(o.paper,
   const pd=prof.photo?await imgData(prof.photo,1200):null;let x0=M,cw=Math.min(W-2*M,460),top=M+58;
   if(pd){const bw=(W-2*M)*.36,bh=H-2*M-110;const r=await D.img(pd,M,top,bw,bh);x0=M+bw+40;cw=Math.min(W-x0-M,400);if(r.x>M){/* keep photo flush left */}}
   let y=top+12;for(const para of bio.split(/\n+/)){for(const l of wrap(para,10.5,'normal',cw)){T(l,x0,y,10.5,'normal',[40,40,40]);y+=16}y+=8}
+  const lim=H-M-44,sect=(hd,rows)=>{if(!rows||!rows.length||y+40>lim)return;y+=10;D.spaced(hd.toUpperCase(),x0,y,7,'normal',MU,1.4);y+=16;
+   for(const r of rows){const [yr,tx]=Array.isArray(r)?r:[String(r).slice(0,4),String(r).slice(5)];const ls=wrap(tx,9,'normal',cw-62);if(y+ls.length*12>lim)break;T(yr,x0,y,9,'normal',MU);ls.forEach((l,i)=>T(l,x0+62,y+i*12,9,'normal',[40,40,40]));y+=ls.length*12+3}};
+  sect(P.shows,prof.shows);sect(P.edu,prof.edu);
   T(contact.join('     '),x0,H-M-24,8.5,'normal',[60,60,60]);
   for(const [i,l] of wrap(credit.toUpperCase(),6,'normal',W-x0-M).slice(0,2).entries())D.spaced(l,x0,H-M-8+i*9,6,'normal',MU,.8)}
  let n=0;const tick=()=>onp&&onp(++n,items.length);
