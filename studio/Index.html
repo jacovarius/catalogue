@@ -30,7 +30,12 @@ main{padding:20px max(4vw,16px) 60px}
 .ct{font-family:var(--disp);font-size:17px;line-height:1.15;margin:4px 0 0;font-weight:500;background:none;border:0;padding:0;text-align:left}
 .cm{color:var(--mu);font-size:13px;margin:0}
 .card select{min-height:36px;border:1px solid var(--ln);font-size:13px}
-.dot{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:6px}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}.dot.no{border:1.5px solid var(--mu);background:none}
+.ph{position:relative}.badge{position:absolute;top:8px;right:8px;background:rgba(255,255,255,.94);font-size:12px;font-weight:600;padding:3px 8px;display:flex;gap:6px;align-items:center}
+.stats{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:6px}.stat{display:inline-flex;align-items:center;gap:6px;font-size:14px;color:var(--ink)}.stat b{font-size:16px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;padding:0 max(4vw,16px) 12px;border-bottom:1px solid var(--ln);background:var(--bg)}
+.chip{min-height:36px;padding:0 12px;border:1px solid var(--ln);background:var(--bg);font-size:14px;display:inline-flex;gap:7px;align-items:center}.chip[aria-pressed=true]{border-color:var(--ink);background:var(--pn);font-weight:600}
+.card select{border-left:5px solid var(--sc,var(--ln))!important}
 .empty{color:var(--mu);padding:60px 0;text-align:center}
 /* editor */
 .ov{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:10;display:flex;justify-content:flex-end}
@@ -50,9 +55,10 @@ main{padding:20px max(4vw,16px) 60px}
 </style>
 </head>
 <body>
-<header><span class="logo" role="img" aria-label="Logo"></span><div><h1>Studio</h1><p class="sub" id="sub">Loading your inventory…</p></div>
+<header><span class="logo" role="img" aria-label="Logo"></span><div><h1>Studio</h1><p class="sub" id="sub">Loading your inventory…</p><div class="stats" id="stats"></div></div>
 <div class="acts"><button class="btn pri" id="add">+ Add work</button><button class="btn" id="lock" title="Forget the passcode on this browser">Lock</button><a class="btn" href="<?= SITE ?>pdf.html" target="_blank">Make a PDF</a><a class="btn" id="sheet" href="#" target="_blank">Sheet</a></div></header>
 <div class="bar"><input id="q" type="search" placeholder="Search title, reference, series, buyer…" aria-label="Search"><select id="fS" aria-label="Series"><option value="">All series</option></select><select id="fSt" aria-label="Status"></select></div>
+<div class="chips" id="chips"></div>
 <main><div class="grid" id="grid"></div></main>
 <div class="ov hide" id="ov"><form class="ed" id="ed" novalidate></form></div>
 <div class="toast hide" id="toast" role="status"></div>
@@ -61,6 +67,7 @@ main{padding:20px max(4vw,16px) 60px}
 <script>
 const SITE=<?!= JSON.stringify(SITE) ?>;
 const ST=['','Available','On hold','Sold','Not for sale','On exhibition'],COL={Available:'#2b7a3d','On hold':'#e39b16',Sold:'#d7262e','Not for sale':'#8d8d88','On exhibition':'#8a55d6'};
+const dot=s=>s?`<span class="dot" style="background:${COL[s]}"></span>`:'<span class="dot no"></span>';
 const KIND=['Original','Limited edition','Print'],SUP=['Canvas','Wood','Canvas board','Paper','Panel','Other'];
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let D={works:[]},F={q:'',s:'',st:''},cur=null,bust={};
@@ -75,13 +82,15 @@ function toast(m){const t=$('#toast');t.textContent=m;t.classList.remove('hide')
 function fill(){const sers=[...new Set(D.works.map(w=>String(w.ser).trim()).filter(Boolean))].sort();
  $('#fS').innerHTML='<option value="">All series</option>'+sers.map(s=>`<option${F.s===s?' selected':''}>${esc(s)}</option>`).join('');
  $('#fSt').innerHTML='<option value="">Any status</option>'+ST.slice(1).map(s=>`<option${F.st===s?' selected':''}>${s}</option>`).join('')+`<option value="-"${F.st==='-'?' selected':''}>No status yet</option>`;
- const c=k=>D.works.filter(w=>w.st===k).length;$('#sub').textContent=`${D.works.length} works · ${c('Available')} available · ${c('Sold')} sold`;
+ const c=k=>D.works.filter(w=>(w.st||'')===k).length;$('#sub').textContent=`${D.works.length} works`;
+ $('#stats').innerHTML=ST.slice(1).filter(k=>c(k)).map(k=>`<span class="stat">${dot(k)}<b>${c(k)}</b> ${k.toLowerCase()}</span>`).join('')+(c('')?`<span class="stat">${dot('')}<b>${c('')}</b> not set</span>`:'');
+ $('#chips').innerHTML=[...ST.slice(1),''].map(k=>{const v=k||'-';return `<button type="button" class="chip" data-chip="${v}" aria-pressed="${F.st===v}">${dot(k)}${k||'Not set'}</button>`}).join('');
  if(D.sheetUrl)$('#sheet').href=D.sheetUrl}
 function list(){const q=F.q.trim().toLowerCase();return D.works.filter(w=>(!F.s||w.ser===F.s)&&(!F.st||(F.st==='-'?!w.st:w.st===F.st))&&(!q||[w.t,w.inv,w.ser,w.med,w.buyer,w.loc,w.notes,w.y].join(' ').toLowerCase().includes(q)))
  .sort((a,b)=>(+b.y||0)-(+a.y||0)||String(b.inv).localeCompare(String(a.inv)))}
-function render(){const l=list();$('#grid').innerHTML=l.length?l.map(w=>`<div class="card"><button type="button" class="ph" data-open="${esc(w.inv)}" aria-label="Edit ${esc(w.t)}">${w.inv?`<img src="${esc(img(w))}" alt="" loading="lazy" onerror="this.parentNode.classList.add('none');this.remove()">`:''}</button>
+function render(){const l=list();$('#grid').innerHTML=l.length?l.map(w=>`<div class="card"><button type="button" class="ph" data-open="${esc(w.inv)}" aria-label="Edit ${esc(w.t)}">${w.inv?`<img src="${esc(img(w))}" alt="" loading="lazy" onerror="this.parentNode.classList.add('none');this.remove()">`:''}${w.st?`<span class="badge">${dot(w.st)}${esc(w.st)}</span>`:''}</button>
  <button type="button" class="ct" data-open="${esc(w.inv)}">${esc(w.t)}</button><p class="cm">${esc([w.y,w.inv,w.pub==='No'?'Hidden':''].filter(Boolean).join(' · '))}</p>
- <select data-st="${esc(w.inv)}" aria-label="Status of ${esc(w.t)}">${ST.map(s=>`<option value="${s}"${w.st===s?' selected':''}>${s||'Status: not set'}</option>`).join('')}</select></div>`).join(''):'<p class="empty">No works match.</p>'}
+ <select data-st="${esc(w.inv)}" style="--sc:${COL[w.st]||'var(--ln)'}" aria-label="Status of ${esc(w.t)}">${ST.map(s=>`<option value="${s}"${w.st===s?' selected':''}>${s||'Status: not set'}</option>`).join('')}</select></div>`).join(''):'<p class="empty">No works match.</p>'}
 function field(k,label,html,hint){return `<div class="f"><label for="e_${k}">${label}</label>${html}${hint?`<p class="hint">${hint}</p>`:''}</div>`}
 const inp=(k,v,extra='')=>`<input id="e_${k}" name="${k}" value="${esc(v)}" ${extra}>`;
 const sel=(k,v,opts,blank)=>`<select id="e_${k}" name="${k}">${opts.map(o=>`<option value="${esc(o)}"${String(v)===o?' selected':''}>${esc(o||blank||'')}</option>`).join('')}</select>`;
@@ -111,7 +120,7 @@ $('#ed').addEventListener('submit',async e=>{e.preventDefault();const v=Object.f
  v.pr=String(v.pr||'').replace(/[$,\s]/g,'');if(cur){v.inv=cur;v.origInv=cur}const b=$('#save');b.disabled=true;m.className='msg';m.textContent='Saving…';
  try{const r=await run('saveWork',v);D=r.data;fill();render();toast((cur?'Saved ':'Added ')+r.inv);if(!cur){open(r.inv)}else close()}
  catch(err){m.className='msg err';m.textContent=err.message||String(err);b.disabled=false}});
-document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.open!=null)open(b.dataset.open);else if(b.id==='add')open(null);else if(b.matches('[data-close]'))close();else if(b.id==='lock'){D={works:[]};render();gate('Locked. Enter your passcode to open the studio again.')}});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.chip!=null){F.st=F.st===b.dataset.chip?'':b.dataset.chip;fill();render();return}if(b.dataset.open!=null)open(b.dataset.open);else if(b.id==='add')open(null);else if(b.matches('[data-close]'))close();else if(b.id==='lock'){D={works:[]};render();gate('Locked. Enter your passcode to open the studio again.')}});
 $('#ov').addEventListener('click',e=>{if(e.target.id==='ov')close()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&cur!==undefined&&!$('#ov').classList.contains('hide'))close()});
 document.addEventListener('change',async e=>{const x=e.target;
